@@ -7,4 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.0.1] - 2026-12-28
+
 - Initial repository scaffolding with version, errors, and configuration. No functionality yet.
