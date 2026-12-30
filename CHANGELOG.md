@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.4.0] - 2026-12-30
+
 ### Fixed
 
 - `capitalize` and `normalize` treat a word in single quotes like one in double quotes, so "SMITH 'LLC'" becomes "Smith 'LLC'" instead of "Smith 'Llc'", and "John 'Mcdonald' Smith" becomes "John 'McDonald' Smith"
