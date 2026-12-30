@@ -12,6 +12,7 @@ readonly CHANGELOG_FILE="CHANGELOG.md"
 readonly UNRELEASED_HEADER="## [X.X.X] - YYYY-MM-DD"
 readonly PKG_DIR="pkg"
 readonly CI_COMMAND=(bin/ci --quiet)
+readonly PUBLISH_COMMAND=(bin/publish)
 readonly RELEASE_BRANCH="main"
 readonly RELEASE_TAG_PREFIX="v"
 readonly VERSION_COMMIT_MESSAGE="Bump version to"
@@ -83,6 +84,10 @@ function ensure_release_branch() {
     print_error "Releases must be run from ${RELEASE_BRANCH}" "current branch: ${current_branch:-none}"
     exit 1
   fi
+}
+
+function check_public_repo() {
+  "${PUBLISH_COMMAND[@]}" --dry-run
 }
 
 function get_current_version() {
@@ -172,6 +177,15 @@ function tag_release() {
   print_success "$message"
 }
 
+function publish_source() {
+  if [[ "$DRY_RUN" == "true" ]]; then
+    print_skipped "Published ${RELEASE_BRANCH} and tags to the public repo"
+    return
+  fi
+
+  "${PUBLISH_COMMAND[@]}" --yes
+}
+
 function build_and_publish_gem() {
   local next_version="$1"
   local gem_file="${PKG_DIR}/${GEM_NAME}-${next_version}.gem"
@@ -193,6 +207,7 @@ function build_and_publish_gem() {
 ################################################################################
 
 ensure_release_branch
+check_public_repo
 
 current_version=$(get_current_version)
 next_version=$(prompt_next_version "${current_version}")
@@ -216,4 +231,5 @@ update_changelog "${next_version}"
 run_ci
 commit_and_push "${next_version}"
 tag_release "${next_version}"
+publish_source
 build_and_publish_gem "${next_version}"

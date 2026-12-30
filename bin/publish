@@ -1,0 +1,287 @@
+#!/bin/bash
+set -euo pipefail
+
+################################################################################
+## Project Configuration
+################################################################################
+
+readonly SOURCE_REMOTE="origin"
+readonly PUBLIC_REMOTE="public"
+readonly PUBLIC_URL="https://github.com/kinnell/nomenclator.git"
+readonly PUBLISH_BRANCH="main"
+readonly TAG_PATTERN="v*"
+readonly BASE_TAG="v0.4.0"
+
+readonly SOURCE_REF="refs/remotes/${SOURCE_REMOTE}/${PUBLISH_BRANCH}"
+readonly PUBLIC_REF="refs/remotes/${PUBLIC_REMOTE}/${PUBLISH_BRANCH}"
+readonly ISSUE_REFERENCE_PATTERN='(^|[^[:alnum:]/])#[0-9]+'
+
+################################################################################
+## Constants
+################################################################################
+
+readonly RESET='\033[0m'
+readonly DIM='\033[1;90m'
+
+readonly CYAN='\033[0;36m'
+readonly GREEN='\033[0;32m'
+readonly ORANGE='\033[38;5;214m'
+readonly RED='\033[0;31m'
+
+DRY_RUN="false"
+SKIP_CONFIRMATION="false"
+
+COMMIT_MAP=""
+PUBLISHED_HEAD=""
+NEXT_HEAD=""
+NEW_COMMITS_RANGE=""
+NEW_COMMITS_COUNT=0
+NEW_TAGS=()
+REFSPECS=()
+
+################################################################################
+## Formatting
+################################################################################
+
+function print_error()   { echo -e "${RED}✗ ERROR:${RESET} ${1}${2:+ ${DIM}(${2})${RESET}}" >&2; }
+function print_success() { echo -e "${GREEN}✓ SUCCESS:${RESET} ${1}${2:+ ${DIM}(${2})${RESET}}"; }
+function print_warn()    { echo -e "${ORANGE}⚠ WARNING:${RESET} ${1}${2:+ ${DIM}(${2})${RESET}}"; }
+function print_info()    { echo -e "${CYAN}ℹ INFO:${RESET} ${1}${2:+ ${DIM}(${2})${RESET}}"; }
+function print_skipped() { echo -e "${DIM}▸ SKIPPED:${RESET} ${1}${2:+ ${DIM}(${2})${RESET}}"; }
+
+################################################################################
+## Arguments
+################################################################################
+
+for argument in "$@"; do
+  case "$argument" in
+    --dry-run)
+      DRY_RUN="true"
+      ;;
+    --yes)
+      SKIP_CONFIRMATION="true"
+      ;;
+    *)
+      print_error "Unknown argument: ${argument}"
+      exit 1
+      ;;
+  esac
+done
+
+################################################################################
+## Dependency Checks
+################################################################################
+
+if ! command -v gum &> /dev/null; then
+  print_error "gum is required but not installed." "brew install gum"
+  exit 1
+fi
+
+################################################################################
+## Cleanup
+################################################################################
+
+trap 'print_error "Something went wrong!"' ERR
+trap 'print_error "Process interrupted."; exit 1' INT TERM
+
+################################################################################
+## Remotes
+################################################################################
+
+function get_remote_url() {
+  git remote get-url "$1" 2> /dev/null || true
+}
+
+function ensure_remotes() {
+  local source_url public_url
+  source_url=$(get_remote_url "${SOURCE_REMOTE}")
+  public_url=$(get_remote_url "${PUBLIC_REMOTE}")
+
+  if [[ -z "$public_url" ]]; then
+    print_error "The ${PUBLIC_REMOTE} remote is missing" "git remote add --no-tags ${PUBLIC_REMOTE} ${PUBLIC_URL}"
+    exit 1
+  fi
+
+  if [[ "$source_url" == "$public_url" ]]; then
+    print_error "${SOURCE_REMOTE} and ${PUBLIC_REMOTE} point to the same repo" "${public_url}"
+    exit 1
+  fi
+}
+
+function fetch_remotes() {
+  git fetch --quiet --tags "${SOURCE_REMOTE}"
+  git fetch --quiet --prune --no-tags "${PUBLIC_REMOTE}"
+}
+
+################################################################################
+## History
+################################################################################
+
+function ensure_linear_history() {
+  local merge_count
+  merge_count=$(git rev-list --count --merges "refs/tags/${BASE_TAG}..${SOURCE_REF}")
+
+  if [[ "$merge_count" -gt 0 ]]; then
+    print_error "${SOURCE_REMOTE}/${PUBLISH_BRANCH} has merge commits" "only squash merges can be published"
+    exit 1
+  fi
+}
+
+function rewrite_commit() {
+  local commit="$1"
+  local public_parent="$2"
+
+  git cat-file commit "$commit" | PUBLIC_PARENT="$public_parent" perl -0777 -pe '
+    my ($headers, $message) = split(/\n\n/, $_, 2);
+    $headers =~ s/^parent \w+$/parent $ENV{PUBLIC_PARENT}/m;
+    $headers =~ s/\ngpgsig .*(?:\n .*)*//;
+    $message =~ s/\A(.*)/$1 =~ s{ *\(#\d+\)}{}gr/e;
+    $_ = "$headers\n\n$message";
+  ' | git hash-object -t commit -w --stdin
+}
+
+function get_public_base() {
+  git ls-remote "${PUBLIC_REMOTE}" "refs/tags/${BASE_TAG}^{}" | cut -f1
+}
+
+function rewrite_history() {
+  local commit source_base public_commit
+  source_base=$(git rev-parse "refs/tags/${BASE_TAG}^{commit}")
+  public_commit=$(get_public_base)
+
+  if [[ -z "$public_commit" ]]; then
+    print_error "${PUBLIC_REMOTE} does not have the ${BASE_TAG} tag"
+    exit 1
+  fi
+
+  COMMIT_MAP="${source_base} ${public_commit}"$'\n'
+
+  while read -r commit; do
+    public_commit=$(rewrite_commit "$commit" "$public_commit")
+    COMMIT_MAP+="${commit} ${public_commit}"$'\n'
+  done < <(git rev-list --reverse "${source_base}..${SOURCE_REF}")
+
+  NEXT_HEAD="$public_commit"
+}
+
+function find_public_commit() {
+  awk -v commit="$1" '$1 == commit { print $2 }' <<< "$COMMIT_MAP"
+}
+
+function collect_new_commits() {
+  PUBLISHED_HEAD=$(git rev-parse --verify "${PUBLIC_REF}")
+
+  if ! git merge-base --is-ancestor "$PUBLISHED_HEAD" "$NEXT_HEAD"; then
+    print_error "${PUBLIC_REMOTE}/${PUBLISH_BRANCH} has commits that did not come from ${SOURCE_REMOTE}/${PUBLISH_BRANCH}"
+    exit 1
+  fi
+
+  NEW_COMMITS_RANGE="${PUBLISHED_HEAD}..${NEXT_HEAD}"
+  NEW_COMMITS_COUNT=$(git rev-list --count "$NEW_COMMITS_RANGE")
+  REFSPECS+=("${NEXT_HEAD}:refs/heads/${PUBLISH_BRANCH}")
+}
+
+################################################################################
+## Tags
+################################################################################
+
+function rewrite_tag() {
+  local tag="$1"
+  local commit public_commit
+  commit=$(git rev-parse "refs/tags/${tag}^{commit}")
+  public_commit=$(find_public_commit "$commit")
+
+  git cat-file tag "refs/tags/${tag}" | PUBLIC_COMMIT="$public_commit" perl -0777 -pe 's/\Aobject \w+/object $ENV{PUBLIC_COMMIT}/' | git hash-object -t tag -w --stdin
+}
+
+function collect_new_tags() {
+  local published_tags tag tag_object published_object
+  published_tags=$(git ls-remote --tags --refs "${PUBLIC_REMOTE}")
+
+  while read -r tag; do
+    tag_object=$(rewrite_tag "$tag")
+    published_object=$(awk -v ref="refs/tags/${tag}" '$2 == ref { print $1 }' <<< "$published_tags")
+
+    if [[ -z "$published_object" ]]; then
+      NEW_TAGS+=("$tag")
+      REFSPECS+=("${tag_object}:refs/tags/${tag}")
+    elif [[ "$published_object" != "$tag_object" ]]; then
+      print_error "Tag ${tag} is different on ${PUBLIC_REMOTE}"
+      exit 1
+    fi
+  done < <(git tag --list "${TAG_PATTERN}" --merged "${SOURCE_REF}" --contains "refs/tags/${BASE_TAG}")
+}
+
+################################################################################
+## Publishing
+################################################################################
+
+function print_new_commits() {
+  if [[ "$NEW_COMMITS_COUNT" -eq 0 ]]; then
+    return
+  fi
+
+  print_info "New commits: ${NEW_COMMITS_COUNT}"
+  git --no-pager log --reverse --format='  %h %s' "$NEW_COMMITS_RANGE"
+}
+
+function print_new_tags() {
+  if [[ ${#NEW_TAGS[@]} -eq 0 ]]; then
+    return
+  fi
+
+  print_info "New tags: ${NEW_TAGS[*]}"
+}
+
+function warn_about_issue_references() {
+  local commit message
+
+  while read -r commit; do
+    message=$(git log -1 --format=%B "$commit")
+
+    if [[ "$message" =~ $ISSUE_REFERENCE_PATTERN ]]; then
+      print_warn "Commit message will link to a public issue or PR" "$(git log -1 --format='%h %s' "$commit")"
+    fi
+  done < <(git rev-list --reverse "$NEW_COMMITS_RANGE")
+}
+
+function confirm_publish() {
+  if [[ "$SKIP_CONFIRMATION" == "true" ]]; then
+    return
+  fi
+
+  gum confirm "Publish to $(get_remote_url "${PUBLIC_REMOTE}")?" || exit 0
+}
+
+function push_to_public() {
+  git push --atomic "${PUBLIC_REMOTE}" "${REFSPECS[@]}"
+  print_success "Published ${PUBLISH_BRANCH} to ${PUBLIC_REMOTE}" "commits: ${NEW_COMMITS_COUNT}, tags: ${#NEW_TAGS[@]}"
+}
+
+################################################################################
+## Execution
+################################################################################
+
+ensure_remotes
+fetch_remotes
+ensure_linear_history
+rewrite_history
+collect_new_commits
+collect_new_tags
+
+if [[ "$NEW_COMMITS_COUNT" -eq 0 && ${#NEW_TAGS[@]} -eq 0 ]]; then
+  print_success "The public repo is already up to date"
+  exit 0
+fi
+
+print_new_commits
+print_new_tags
+warn_about_issue_references
+
+if [[ "$DRY_RUN" == "true" ]]; then
+  print_skipped "Push to ${PUBLIC_REMOTE}"
+  exit 0
+fi
+
+confirm_publish
+push_to_public
