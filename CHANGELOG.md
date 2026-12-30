@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.5.0] - 2026-12-30
+
 ### Added
 
 - `Nomenclator::FirstName.normalize("KINNELL")` does the same as `Nomenclator.normalize("KINNELL", as: :first_name)`, and `Nomenclator::FirstName.capitalize("KINNELL")` the same as `Nomenclator.capitalize("KINNELL", as: :first_name)`. `FullName`, `PreferredName`, `MiddleName`, `LastName` and `NameSuffix` have both methods too.
