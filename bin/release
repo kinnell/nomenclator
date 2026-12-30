@@ -12,6 +12,7 @@ readonly CHANGELOG_FILE="CHANGELOG.md"
 readonly UNRELEASED_HEADER="## [X.X.X] - YYYY-MM-DD"
 readonly PKG_DIR="pkg"
 readonly CI_COMMAND=(bin/ci --quiet)
+readonly RELEASE_BRANCH="main"
 readonly RELEASE_TAG_PREFIX="v"
 readonly VERSION_COMMIT_MESSAGE="Bump version to"
 
@@ -73,6 +74,16 @@ function fmt_file()     { echo -ne "${CYAN}$1${RESET}"; }
 ################################################################################
 ## Helpers
 ################################################################################
+
+function ensure_release_branch() {
+  local current_branch
+  current_branch=$(git branch --show-current)
+
+  if [[ "$DRY_RUN" == "false" && "${current_branch}" != "${RELEASE_BRANCH}" ]]; then
+    print_error "Releases must be run from ${RELEASE_BRANCH}" "current branch: ${current_branch:-none}"
+    exit 1
+  fi
+}
 
 function get_current_version() {
   sed -n 's/.*VERSION = "\([^"]*\)".*/\1/p' "${VERSION_FILE}"
@@ -180,6 +191,8 @@ function build_and_publish_gem() {
 ################################################################################
 ## Execution
 ################################################################################
+
+ensure_release_branch
 
 current_version=$(get_current_version)
 next_version=$(prompt_next_version "${current_version}")

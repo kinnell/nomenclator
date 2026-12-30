@@ -1,0 +1,196 @@
+---
+newborn_words:
+  - baby
+  - babya
+  - babyb
+  - babyboy
+  - babyboya
+  - babyboyb
+  - babyboyone
+  - babyboytwo
+  - babygirl
+  - babygirla
+  - babygirlb
+  - babygirlone
+  - babygirltwo
+  - bb
+  - bg
+  - boy
+  - female
+  - fetus
+  - girl
+  - infant
+  - infantboy
+  - infantfemale
+  - infantgirl
+  - infantmale
+  - male
+  - nb
+  - newborn
+  - newbornboy
+  - newbornfemale
+  - newborngirl
+  - newbornmale
+  - stillborn
+  - triplet
+  - tripleta
+  - tripletb
+  - tripletc
+  - twin
+  - twina
+  - twinb
+  - unborn
+
+phrases_anywhere:
+  newborn_placeholder:
+    - baby boy
+    - baby girl
+    - babyboy
+    - babyboya
+    - babyboyb
+    - babyboyone
+    - babyboytwo
+    - babygirl
+    - babygirla
+    - babygirlb
+    - babygirlone
+    - babygirltwo
+    - infant boy
+    - infant female
+    - infant girl
+    - infant male
+    - infantboy
+    - infantfemale
+    - infantgirl
+    - infantmale
+    - newborn boy
+    - newborn female
+    - newborn girl
+    - newborn male
+    - newbornboy
+    - newbornfemale
+    - newborngirl
+    - newbornmale
+  organization_name:
+    - associates
+    - association
+    - clinic
+    - corp
+    - corporation
+    - department
+    - enterprises
+    - foundation
+    - holdings
+    - hospital
+    - inc
+    - incorporated
+    - institute
+    - llc
+    - llp
+    - ltd
+    - ministries
+    - pllc
+    - services
+    - university
+  placeholder_name:
+    - declined
+    - fnu
+    - lnu
+    - name unknown
+    - nfn
+    - nln
+    - no name
+    - noname
+    - not applicable
+    - not available
+    - not given
+    - not provided
+    - refused
+    - unidentified
+    - unknown
+    - unnamed
+    - withheld
+    - xxx
+    - xxxx
+    - xxxxx
+  test_record:
+    - demo patient
+    - do not use
+    - dummy patient
+    - fake patient
+    - patient test
+    - test account
+    - test patient
+    - test record
+    - test user
+    - testpatient
+    - training patient
+    - zztest
+    - zzztest
+
+phrases_starting_first_names:
+  placeholder_name:
+    - deceased
+    - no first name
+    - no firstname
+    - no given name
+    - nofirstname
+    - none
+    - patient
+    - unk
+  test_record:
+    - test
+    - testing
+
+entire_names:
+  placeholder_name:
+    - anonymous
+    - blank
+    - empty
+    - missing
+    - name
+    - nil
+    - none
+    - "null"
+    - patient
+    - tba
+    - tbd
+    - unavailable
+    - unk
+  possible_placeholder:
+    - jane doe
+    - john doe
+  test_record:
+    - demo
+    - dummy
+    - fake
+    - test
+    - testing
+
+repeated_names:
+  placeholder_name:
+    - na
+    - x
+
+entire_first_names_with_slash:
+  newborn_placeholder:
+    - b b
+    - b g
+    - n b
+  placeholder_name:
+    - n a
+
+entire_last_names:
+  newborn_placeholder:
+    - bb
+    - bg
+    - nb
+  placeholder_name:
+    - deceased
+    - n a
+    - no last name
+    - no lastname
+    - no surname
+    - nolastname
+    - none
+    - unk

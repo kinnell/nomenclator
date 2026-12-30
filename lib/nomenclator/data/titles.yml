@@ -1,0 +1,139 @@
+---
+standard_forms:
+  amb: Amb.
+  ambassador: Ambassador
+  br: Br.
+  brother: Brother
+  capt: Capt.
+  captain: Captain
+  chief: Chief
+  cmdr: Cmdr.
+  col: Col.
+  colonel: Colonel
+  commander: Commander
+  corporal: Corporal
+  cpl: Cpl.
+  cpt: Cpt.
+  dame: Dame
+  deacon: Deacon
+  doctor: Doctor
+  dr: Dr.
+  dra: Dra.
+  elder: Elder
+  father: Father
+  fr: Fr.
+  frau: Frau
+  gen: Gen.
+  general: General
+  gov: Gov.
+  governor: Governor
+  herr: Herr
+  hon: Hon.
+  honorable: Honorable
+  imam: Imam
+  judge: Judge
+  justice: Justice
+  lady: Lady
+  lieutenant: Lieutenant
+  lord: Lord
+  lt: Lt.
+  madame: Madame
+  maj: Maj.
+  miss: Miss
+  mister: Mister
+  mme: Mme.
+  monsieur: Monsieur
+  mr: Mr.
+  mrs: Mrs.
+  ms: Ms.
+  mx: Mx.
+  pastor: Pastor
+  prof: Prof.
+  professor: Professor
+  pvt: Pvt.
+  rabbi: Rabbi
+  rep: Rep.
+  representative: Representative
+  rev: Rev.
+  reverend: Reverend
+  rt: Rt.
+  sen: Sen.
+  senator: Senator
+  sergeant: Sergeant
+  sgt: Sgt.
+  sir: Sir
+  sister: Sister
+  sr: Sr.
+  sra: Sra.
+  srta: Srta.
+
+also_used_as_names:
+  - br
+  - brother
+  - chief
+  - col
+  - deacon
+  - elder
+  - fr
+  - gen
+  - general
+  - hon
+  - imam
+  - judge
+  - justice
+  - lady
+  - lord
+  - maj
+  - pastor
+  - rep
+  - sen
+  - sister
+  - sr
+
+only_with_a_period:
+  - deacon
+  - elder
+  - gen
+  - general
+  - hon
+  - justice
+  - lady
+  - lord
+  - maj
+  - sen
+
+unmistakable_two_letter_titles:
+  - dr
+  - mr
+  - ms
+  - mx
+
+for_men:
+  - br
+  - brother
+  - father
+  - fr
+  - herr
+  - lord
+  - mister
+  - monsieur
+  - mr
+  - sir
+
+for_women:
+  - dame
+  - dra
+  - frau
+  - lady
+  - madame
+  - miss
+  - mme
+  - mrs
+  - ms
+  - sister
+  - sra
+  - srta
+
+connecting_words:
+  - "&"
+  - and

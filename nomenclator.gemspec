@@ -11,7 +11,7 @@ Gem::Specification.new do |spec|
 
   spec.summary = "Parses, formats, validates and compares person names"
   spec.description = <<~TEXT
-    Parses, formats, validates and compares person names. Functionality is in active development and nothing is usable yet.
+    Parses person names from text or separate fields, cleans them up, formats them, flags placeholders, test records and other bad entries, and compares two names with a level, a score and reasons.
   TEXT
 
   spec.homepage = "https://github.com/kinnell/nomenclator"
@@ -26,6 +26,8 @@ Gem::Specification.new do |spec|
   spec.files = Dir["lib/**/*", "LICENSE", "*.md"]
 
   spec.require_paths = ["lib"]
-  spec.required_ruby_version = Gem::Requirement.new(">= 3.0")
+  spec.add_dependency "jaro_winkler", "~> 1.7", ">= 1.7.1"
+
+  spec.required_ruby_version = Gem::Requirement.new(">= 3.3")
   spec.required_rubygems_version = Gem::Requirement.new(">= 2.0")
 end

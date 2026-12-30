@@ -1,0 +1,1090 @@
+---
+common:
+  abigail:
+    - abbie
+    - abby
+
+  abraham:
+    - abe
+    - bram
+
+  adelaide:
+    - addie
+
+  agnes:
+    - aggie
+
+  alan:
+    - al
+
+  albert:
+    - al
+    - bert
+    - bertie
+
+  alexander:
+    - al
+    - alec
+    - alex
+    - sandy
+    - sasha
+    - xander
+
+  alexandra:
+    - alex
+    - lexi
+    - sandra
+    - sandy
+    - sasha
+
+  alfred:
+    - al
+    - alf
+    - alfie
+    - fred
+
+  alice:
+    - allie
+
+  allison:
+    - allie
+    - ally
+
+  amanda:
+    - manda
+    - mandy
+
+  andrea:
+    - andi
+    - andie
+    - drea
+
+  andrew:
+    - andy
+
+  angela:
+    - angie
+
+  annabelle:
+    - belle
+
+  anne:
+    - annie
+    - nan
+
+  anthony:
+    - tony
+
+  antoinette:
+    - toni
+
+  arnold:
+    - arnie
+
+  arthur:
+    - art
+    - artie
+
+  ashley:
+    - ash
+
+  augustus:
+    - augie
+    - gus
+
+  barbara:
+    - babs
+    - barb
+    - barbie
+    - barby
+    - bobbie
+
+  bartholomew:
+    - bart
+
+  beatrice:
+    - bea
+    - trixie
+
+  benjamin:
+    - ben
+    - benji
+    - benjy
+    - bennie
+    - benny
+
+  bernadette:
+    - bernie
+
+  bernard:
+    - bernie
+
+  bethany:
+    - beth
+
+  beverly:
+    - bev
+
+  bradford:
+    - brad
+
+  bradley:
+    - brad
+
+  brittney:
+    - britt
+
+  calvin:
+    - cal
+
+  cameron:
+    - cam
+
+  camille:
+    - cammie
+
+  candace:
+    - candy
+
+  caroline:
+    - carol
+    - carrie
+
+  carolyn:
+    - carol
+    - carrie
+
+  cassandra:
+    - cassie
+    - sandra
+
+  catherine:
+    - cate
+    - cathie
+    - cathy
+    - kate
+    - kathie
+    - kathy
+    - katie
+    - katy
+    - kit
+    - kitty
+
+  cecilia:
+    - cissy
+
+  charles:
+    - charlie
+    - chas
+    - chip
+    - chuck
+
+  charlotte:
+    - char
+    - charlie
+    - lottie
+
+  cheryl:
+    - cher
+
+  chester:
+    - chet
+
+  christian:
+    - chris
+
+  christina:
+    - chris
+    - chrissy
+    - christy
+    - tina
+
+  christine:
+    - chris
+    - chrissy
+    - christy
+    - tina
+
+  christopher:
+    - chris
+    - kit
+    - kris
+    - topher
+
+  clementine:
+    - clem
+
+  clifford:
+    - cliff
+
+  clinton:
+    - clint
+
+  constance:
+    - connie
+
+  courtney:
+    - court
+
+  curtis:
+    - curt
+
+  cynthia:
+    - cindy
+
+  daniel:
+    - dan
+    - dann
+    - danny
+
+  danielle:
+    - dani
+
+  david:
+    - dave
+    - davey
+    - davy
+
+  deborah:
+    - deb
+    - debbie
+    - debby
+
+  dennis:
+    - denny
+
+  diana:
+    - di
+
+  dominic:
+    - dom
+
+  donald:
+    - don
+    - donnie
+    - donny
+
+  dorothy:
+    - dolly
+    - dory
+    - dot
+    - dottie
+    - dotty
+
+  douglas:
+    - doug
+
+  edith:
+    - edie
+
+  edmund:
+    - ed
+    - eddie
+    - eddy
+    - ned
+    - ted
+
+  eduardo:
+    - ed
+
+  edward:
+    - ed
+    - eddie
+    - eddy
+    - ned
+    - ted
+    - teddy
+
+  edwin:
+    - ed
+    - eddie
+    - eddy
+
+  edythe:
+    - edye
+
+  elbert:
+    - bert
+
+  eleanor:
+    - ellie
+    - nell
+    - nellie
+
+  elizabeth:
+    - bess
+    - bessie
+    - beth
+    - betsy
+    - betty
+    - libby
+    - liz
+    - liza
+    - lizzie
+
+  emily:
+    - em
+    - emmy
+
+  emma:
+    - em
+    - emmy
+
+  ernest:
+    - ernie
+
+  eugene:
+    - gene
+
+  evangeline:
+    - vangie
+
+  evelyn:
+    - evie
+
+  ezekiel:
+    - zeke
+
+  florence:
+    - flo
+    - flossie
+
+  frances:
+    - fran
+    - francie
+    - frannie
+
+  francis:
+    - frank
+    - frankie
+
+  franklin:
+    - frank
+    - frankie
+
+  frederick:
+    - fred
+    - freddie
+    - freddy
+    - fritz
+
+  gabriel:
+    - gabe
+
+  gabrielle:
+    - gabby
+
+  geoffrey:
+    - geoff
+
+  gerald:
+    - gerry
+    - jerry
+
+  geraldine:
+    - gerri
+    - gerrie
+    - gerry
+
+  gertrude:
+    - gert
+    - gertie
+    - trudy
+
+  gilbert:
+    - gil
+
+  gregory:
+    - greg
+    - gregg
+
+  gwendolyn:
+    - gwen
+
+  harold:
+    - hal
+    - harry
+
+  harriet:
+    - hattie
+
+  harrison:
+    - harry
+
+  helen:
+    - nell
+    - nellie
+
+  henrietta:
+    - etta
+    - hettie
+
+  henry:
+    - hal
+    - hank
+    - harry
+
+  herbert:
+    - bert
+    - herb
+
+  howard:
+    - howie
+
+  irving:
+    - irv
+
+  isaac:
+    - ike
+
+  isabella:
+    - bella
+    - izzy
+
+  jacob:
+    - jake
+
+  jacqueline:
+    - jackie
+    - jacqui
+
+  james:
+    - jim
+    - jimmie
+    - jimmy
+
+  jane:
+    - janie
+
+  janet:
+    - jan
+
+  janice:
+    - jan
+
+  jeffrey:
+    - jeff
+
+  jennifer:
+    - jen
+    - jenn
+    - jenni
+    - jennie
+    - jenny
+
+  jeremiah:
+    - jerry
+
+  jeremy:
+    - jem
+
+  jerome:
+    - jerry
+
+  jessica:
+    - jess
+    - jessie
+
+  jillian:
+    - jill
+
+  joanne:
+    - jo
+
+  john:
+    - jack
+    - johnnie
+    - johnny
+    - jonnie
+    - jonny
+
+  jonathan:
+    - jon
+
+  joseph:
+    - joe
+    - joey
+
+  josephine:
+    - jo
+    - josie
+
+  joshua:
+    - josh
+
+  judith:
+    - judi
+    - judie
+    - judy
+
+  judson:
+    - jud
+
+  katherine:
+    - kate
+    - kathie
+    - kathy
+    - katie
+    - katy
+    - kit
+    - kitty
+
+  kenneth:
+    - ken
+    - kenny
+
+  kimberly:
+    - kym
+
+  kristen:
+    - kris
+
+  kristina:
+    - kris
+    - tina
+
+  latisha:
+    - tish
+    - tisha
+
+  lawrence:
+    - larry
+
+  lemuel:
+    - lem
+
+  leonard:
+    - len
+    - lenny
+
+  leslie:
+    - les
+
+  lillian:
+    - lil
+    - lillie
+
+  lonnie:
+    - lon
+
+  lorraine:
+    - lorie
+    - lorrie
+
+  louis:
+    - lou
+    - louie
+
+  louise:
+    - lou
+
+  lucille:
+    - lu
+
+  madeline:
+    - maddie
+
+  malcolm:
+    - mal
+
+  margaret:
+    - maggie
+    - marge
+    - margie
+    - margy
+    - meg
+    - peg
+    - peggy
+
+  margarita:
+    - margo
+
+  martha:
+    - marty
+
+  martin:
+    - marty
+
+  marvin:
+    - marv
+
+  matilda:
+    - mattie
+    - tilda
+    - tillie
+
+  matthew:
+    - matt
+
+  maximilian:
+    - max
+
+  maxwell:
+    - max
+
+  melinda:
+    - mindy
+
+  melissa:
+    - lissa
+    - missy
+
+  michael:
+    - mick
+    - mickey
+    - mike
+    - mikey
+
+  michelle:
+    - chelle
+
+  mildred:
+    - millie
+
+  miriam:
+    - mimi
+
+  mitchell:
+    - mitch
+
+  montgomery:
+    - monty
+
+  mortimer:
+    - mort
+
+  myrtle:
+    - myrt
+
+  nathan:
+    - nate
+
+  nathaniel:
+    - nat
+    - nate
+
+  newton:
+    - newt
+
+  nicholas:
+    - nick
+    - nicky
+
+  nicole:
+    - nicki
+    - nikki
+
+  norman:
+    - norm
+
+  oliver:
+    - ollie
+
+  olivia:
+    - liv
+    - livvy
+
+  oscar:
+    - ozzie
+
+  pamela:
+    - pam
+
+  patricia:
+    - pat
+    - patsy
+    - patti
+    - patty
+    - tricia
+    - trish
+    - trisha
+
+  patrick:
+    - paddy
+    - pat
+
+  penelope:
+    - penny
+
+  peter:
+    - pete
+
+  philip:
+    - phil
+
+  phillip:
+    - phil
+
+  priscilla:
+    - cilla
+
+  prudence:
+    - prue
+
+  randall:
+    - randy
+
+  randolph:
+    - randy
+
+  raymond:
+    - ray
+
+  rebecca:
+    - becca
+    - becky
+    - reba
+
+  reginald:
+    - reg
+    - reggie
+
+  richard:
+    - dick
+    - rich
+    - richie
+    - rick
+    - ricky
+
+  robert:
+    - bob
+    - bobbie
+    - bobby
+    - rob
+    - robbie
+
+  roberta:
+    - bobbie
+    - robbie
+
+  roderick:
+    - rod
+
+  rodney:
+    - rod
+
+  roger:
+    - rodge
+
+  ronald:
+    - ron
+    - ronnie
+    - ronny
+
+  rosemary:
+    - rosie
+
+  roxanne:
+    - roxie
+
+  rudolph:
+    - rudy
+
+  russell:
+    - russ
+
+  sally:
+    - sal
+
+  salvador:
+    - sal
+
+  samantha:
+    - sam
+    - sammie
+
+  samuel:
+    - sam
+    - sammy
+
+  sandra:
+    - sandy
+
+  saul:
+    - solly
+
+  scott:
+    - scotty
+
+  sebastian:
+    - seb
+
+  shannon:
+    - shan
+
+  shirley:
+    - shirl
+
+  sidney:
+    - sid
+
+  solomon:
+    - sol
+    - solly
+
+  stanley:
+    - stan
+
+  stephanie:
+    - steph
+
+  stephen:
+    - steve
+
+  stuart:
+    - stu
+
+  susan:
+    - sue
+    - susie
+    - suzy
+
+  suzanne:
+    - sue
+    - susie
+    - suzy
+
+  sylvester:
+    - sly
+
+  teresa:
+    - terry
+    - tess
+
+  terrence:
+    - terry
+
+  thaddeus:
+    - tad
+    - thad
+
+  theodore:
+    - ted
+    - teddy
+    - theo
+
+  theresa:
+    - terry
+    - tess
+    - tessie
+
+  thomas:
+    - thom
+    - tom
+    - tommy
+
+  timothy:
+    - tim
+    - timmy
+
+  tobias:
+    - toby
+
+  ursula:
+    - ursa
+
+  valerie:
+    - val
+
+  vernon:
+    - vern
+
+  veronica:
+    - ronnie
+
+  victoria:
+    - tori
+    - vicki
+    - vickie
+    - vicky
+
+  vincent:
+    - vin
+    - vince
+    - vinny
+
+  virginia:
+    - ginny
+
+  vivian:
+    - viv
+
+  walter:
+    - wally
+    - walt
+
+  wendell:
+    - wen
+
+  westley:
+    - west
+
+  wilfred:
+    - wil
+    - wilf
+
+  wilhelmina:
+    - minnie
+
+  william:
+    - bill
+    - billy
+    - will
+    - willie
+    - willy
+
+  winifred:
+    - winnie
+
+  winston:
+    - win
+
+  woodrow:
+    - woody
+
+  zachary:
+    - zach
+    - zack
+
+  zebedee:
+    - zeb
+
+less_common:
+  abigail:
+    - gail
+
+  adrienne:
+    - addie
+
+  alexandra:
+    - alexa
+
+  alexandria:
+    - alex
+    - alexa
+    - alexandra
+    - lexi
+
+  alexis:
+    - lexi
+
+  andrew:
+    - drew
+
+  angelica:
+    - angie
+
+  ariadne:
+    - ari
+
+  campbell:
+    - cam
+
+  carolyn:
+    - lynn
+
+  cecilia:
+    - celia
+
+  donovan:
+    - don
+
+  elizabeth:
+    - eliza
+    - elsie
+
+  helen:
+    - helene
+
+  jacqueline:
+    - jaclyn
+
+  james:
+    - jamie
+
+  jefferson:
+    - jeff
+
+  john:
+    - jon
+
+  julian:
+    - jules
+
+  katherine:
+    - kay
+
+  kimberly:
+    - kim
+
+  leonard:
+    - leo
+
+  lester:
+    - les
+
+  lucille:
+    - lucy
+
+  margaret:
+    - greta
+
+  margery:
+    - marge
+    - margie
+
+  melissa:
+    - mel
+
+  melvin:
+    - mel
+
+  michelle:
+    - shelly
+
+  rachel:
+    - rae
+
+  regina:
+    - gina
+
+  rosemary:
+    - rose
+
+  sharon:
+    - shari
+
+  theodora:
+    - dora
+    - thea
+
+  theresa:
+    - tessa
+
+  valentina:
+    - val
+
+  victor:
+    - vic
+
+  victoria:
+    - vic
+
+  virginia:
+    - ginger
+
+  wallace:
+    - wally
+
+  wilhelmina:
+    - mina
+    - willa
+
+  william:
+    - liam
+
+  winfield:
+    - win
+
+  zachariah:
+    - zach

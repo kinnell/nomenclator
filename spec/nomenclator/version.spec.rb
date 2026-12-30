@@ -7,7 +7,7 @@ RSpec.describe Nomenclator do
     end
 
     it "follows semantic versioning" do
-      expect(described_class::VERSION).to match(%r{\A\d+\.\d+\.\d+\z})
+      expect(described_class::VERSION).to match(%r{\A[[:digit:]]+\.[[:digit:]]+\.[[:digit:]]+\z})
     end
   end
 end

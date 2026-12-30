@@ -1,0 +1,25 @@
+---
+preferred_name:
+  - none
+  - "null"
+  - unk
+  - unknown
+
+middle_name:
+  - nmi
+  - nmn
+  - no middle initial
+  - no middle name
+  - none
+  - "null"
+  - unk
+  - unknown
+
+name_suffix:
+  - na
+  - nil
+  - no suffix
+  - none
+  - "null"
+  - unk
+  - unknown

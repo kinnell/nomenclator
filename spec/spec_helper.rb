@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
+require "pathname"
+
 require "nomenclator"
+
+SPEC_PATH = Pathname.new(__dir__).freeze
+SPEC_PATH.glob("support/**/*.rb").each { |file| require file }
 
 RSpec.configure do |config|
   config.disable_monkey_patching!

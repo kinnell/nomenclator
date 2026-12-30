@@ -1,0 +1,50 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler/setup"
+require "nomenclator"
+
+SECONDS_PER_MEASUREMENT = 2
+
+FIRST_NAMES = %w[Robert Bob William MARY José Katherine DeShawn Jon peter Zoë].freeze
+LAST_NAMES = ["Smith", "Smyth", "O'Brien", "MCDONALD", "García López", "de la Cruz", "Smith-Jones", "Nguyen", "Macias", "Müller"].freeze
+
+TEXTS = FIRST_NAMES.product(LAST_NAMES).flat_map do |first_name, last_name|
+  [
+    "#{first_name} #{last_name}",
+    "#{last_name}, #{first_name} A.",
+    "Dr. #{first_name} #{last_name}, MD",
+    "#{first_name} Ann #{last_name} III",
+  ]
+end
+
+FIELDS = FIRST_NAMES.product(LAST_NAMES).map { |first_name, last_name| { first_name: first_name, middle_name: "A", last_name: last_name } }
+PERSON_NAMES = TEXTS.map { |text| Nomenclator.parse(text) }
+PAIRS_WITH_SIMILAR_LAST_NAMES, PAIRS_WITH_DIFFERENT_LAST_NAMES = PERSON_NAMES.zip(PERSON_NAMES.rotate(4)).partition { |name1, name2| name1.compare(name2).reasons.include?(:similar_last_name) }
+PAIRS_WITH_SAME_LAST_NAME = PERSON_NAMES.zip(PERSON_NAMES.rotate(4 * LAST_NAMES.size))
+
+def measure(label, items, &)
+  items.each(&)
+  started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  elapsed_seconds = 0
+  item_count = 0
+
+  while elapsed_seconds < SECONDS_PER_MEASUREMENT
+    items.each(&)
+    item_count += items.size
+    elapsed_seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+  end
+
+  puts format("%-32<label>s %8.1<microseconds>f µs", label: label, microseconds: elapsed_seconds / item_count * 1_000_000)
+end
+
+puts RUBY_DESCRIPTION
+
+measure("parse", TEXTS) { |text| Nomenclator.parse(text) }
+measure("parse_fields", FIELDS) { |fields| Nomenclator.parse_fields(fields) }
+measure("compare, same last name", PAIRS_WITH_SAME_LAST_NAME) { |name1, name2| name1.compare(name2) }
+measure("compare, similar last names", PAIRS_WITH_SIMILAR_LAST_NAMES) { |name1, name2| name1.compare(name2) }
+measure("compare, different last names", PAIRS_WITH_DIFFERENT_LAST_NAMES) { |name1, name2| name1.compare(name2) }
+measure("match?, same last name", PAIRS_WITH_SAME_LAST_NAME) { |name1, name2| name1.match?(name2) }
+measure("match?, similar last names", PAIRS_WITH_SIMILAR_LAST_NAMES) { |name1, name2| name1.match?(name2) }
+measure("match?, different last names", PAIRS_WITH_DIFFERENT_LAST_NAMES) { |name1, name2| name1.match?(name2) }

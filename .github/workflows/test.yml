@@ -11,6 +11,15 @@ jobs:
     name: Run RSpec tests
     runs-on: ubuntu-latest
 
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby-version: ["3.3", "3.4", "4.0"]
+        active-record-version: ["~> 7.2.0", "~> 8.0.0", "~> 8.1.0"]
+
+    env:
+      ACTIVE_RECORD_VERSION: ${{ matrix.active-record-version }}
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -18,7 +27,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: .ruby-version
+          ruby-version: ${{ matrix.ruby-version }}
           bundler-cache: true
 
       - name: Install dependencies

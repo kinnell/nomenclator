@@ -1,0 +1,13 @@
+en:
+  errors:
+    messages:
+      blank_name: cannot be blank
+      incomplete_name: must have a first and last name
+      multiple_people: must be the name of one person
+      name_too_long: is too long (maximum is 255 characters)
+      newborn_placeholder: cannot be a placeholder for a newborn
+      non_name_content: has characters that do not belong in a name
+      organization_name: cannot be the name of an organization
+      placeholder_name: cannot be a placeholder
+      possible_placeholder: may be a placeholder
+      test_record: cannot be a test record

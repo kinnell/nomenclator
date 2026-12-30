@@ -1,6 +1,189 @@
 # frozen_string_literal: true
 
 RSpec.describe Nomenclator do
+  describe ".parse" do
+    let(:output) { described_class.parse(input) }
+
+    context "with an ordinary name" do
+      let(:input) { "John Smith" }
+
+      it "returns a valid Person Name" do
+        expect(output).to be_valid
+      end
+    end
+
+    context "when the input is nil" do
+      let(:input) { nil }
+
+      it "returns an invalid Person Name" do
+        expect(output).not_to be_valid
+      end
+    end
+
+    context "with text that is not a name" do
+      let(:input) { "12345" }
+
+      it "returns an invalid Person Name" do
+        expect(output).not_to be_valid
+      end
+    end
+  end
+
+  describe ".parse_fields" do
+    let(:output) { described_class.parse_fields(first_name: "John A", last_name: "Smith Jr") }
+
+    it "returns the Person Name" do
+      expect(output).to have_attributes(first_name: "John", middle_name: "A.", last_name: "Smith", name_suffix: "Jr.")
+    end
+  end
+
+  describe ".capitalize" do
+    context "with a full name" do
+      let(:output) { described_class.capitalize("TJ DEL ROSARIO JR") }
+
+      it "changes only the capitalization" do
+        expect(output).to eq("TJ Del Rosario Jr")
+      end
+    end
+
+    context "with :as" do
+      let(:output) { described_class.capitalize("MARY ANN", as: :first_name) }
+
+      it "capitalizes that part" do
+        expect(output).to eq("Mary Ann")
+      end
+    end
+
+    context "when the text is nil" do
+      let(:output) { described_class.capitalize(nil) }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+  end
+
+  describe ".normalize" do
+    context "with a full name" do
+      let(:output) { described_class.normalize("  SMITH,JOHN  A JR ") }
+
+      it "cleans it up without splitting it" do
+        expect(output).to eq("Smith,John A Jr")
+      end
+    end
+
+    context "with :as" do
+      let(:output) { described_class.normalize("JR", as: :name_suffix) }
+
+      it "uses the rules for that part" do
+        expect(output).to eq("Jr.")
+      end
+    end
+
+    context "with an alias in :as" do
+      let(:output) { described_class.normalize("O’BRIEN", as: :last) }
+
+      it "uses the rules for the part" do
+        expect(output).to eq("O'Brien")
+      end
+    end
+
+    context "when the text is blank" do
+      let(:output) { described_class.normalize(" ") }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+
+    context "when the text is nil" do
+      let(:output) { described_class.normalize(nil) }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+
+    context "with an unknown part" do
+      let(:output) { described_class.normalize("Smith", as: :maiden_name) }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unknown name part: :maiden_name")
+      end
+    end
+  end
+
+  describe ".parse!" do
+    let(:output) { described_class.parse!(input) }
+
+    context "with an ordinary name" do
+      let(:input) { "John Smith" }
+
+      it "returns the Person Name" do
+        expect(output).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with blank text" do
+      let(:input) { "" }
+
+      it "raises a Nomenclator::InvalidNameError exception with the 'blank_name' issue" do
+        expect { output }.to raise_error(Nomenclator::InvalidNameError, "Name is invalid: blank_name")
+      end
+    end
+
+    context "with text that is not a name" do
+      let(:input) { "☃ ☃" }
+
+      it "raises a Nomenclator::InvalidNameError exception with the 'non_name_content' issue" do
+        expect { output }.to raise_error(Nomenclator::InvalidNameError, "Name is invalid: non_name_content")
+      end
+    end
+
+    context "with an organization" do
+      let(:input) { "Acme LLC" }
+
+      it "raises a Nomenclator::InvalidNameError exception with the 'organization_name' issue" do
+        expect { output }.to raise_error(Nomenclator::InvalidNameError, "Name is invalid: organization_name")
+      end
+    end
+
+    context "when the app rescues every error from the gem" do
+      it "raises a Nomenclator::Error exception" do
+        expect { described_class.parse!("") }.to raise_error(Nomenclator::Error)
+      end
+    end
+  end
+
+  describe "Parsing a formatted name again" do
+    let(:name) { described_class.parse(input) }
+    let(:output) { described_class.parse(name.full_name) }
+
+    context "with a middle initial and a suffix" do
+      let(:input) { "SMITH,JOHN A JR" }
+
+      it "changes nothing" do
+        expect(output).to eq(name)
+      end
+    end
+
+    context "with a particle" do
+      let(:input) { "maria de la cruz" }
+
+      it "changes nothing" do
+        expect(output).to eq(name)
+      end
+    end
+
+    context "with a last name that starts with 'Mc'" do
+      let(:input) { "ANN MCDONALD" }
+
+      it "changes nothing" do
+        expect(output).to eq(name)
+      end
+    end
+  end
+
   describe ".configuration" do
     it "returns a Configuration instance" do
       expect(described_class.configuration).to be_a(Nomenclator::Configuration)
@@ -24,6 +207,12 @@ RSpec.describe Nomenclator do
 
     it "replaces the Configuration with a fresh instance" do
       expect(described_class.configuration).not_to equal(original_configuration)
+    end
+  end
+
+  describe ".constants" do
+    it "only includes the public API" do
+      expect(described_class.constants).to contain_exactly(:Comparison, :Configuration, :Error, :InvalidNameError, :Model, :PersonName, :VERSION)
     end
   end
 end

@@ -1,0 +1,36 @@
+---
+standard_forms:
+  jr: Jr.
+  j.r: Jr.
+  jnr: Jr.
+  junior: Jr.
+  sr: Sr.
+  s.r: Sr.
+  snr: Sr.
+  senior: Sr.
+  i: I
+  ii: II
+  2nd: II
+  iii: III
+  3rd: III
+  iv: IV
+  4th: IV
+  v: V
+  5th: V
+  vi: VI
+  vii: VII
+  viii: VIII
+
+equivalent_suffixes:
+  i: sr
+
+only_after_last_names:
+  - i
+  - j.r
+  - s.r
+  - v
+  - vi
+
+also_used_as_names:
+  - junior
+  - senior

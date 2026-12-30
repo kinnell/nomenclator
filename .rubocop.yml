@@ -1,5 +1,5 @@
 AllCops:
-  TargetRubyVersion: 3.4
+  TargetRubyVersion: 3.3
   NewCops: enable
   DisplayCopNames: true
   SuggestExtensions: false
@@ -43,11 +43,17 @@ Naming/PredicateMethod:
 Style/AccessorGrouping:
   Enabled: false
 
+Style/Alias:
+  EnforcedStyle: prefer_alias_method
+
 Style/BlockDelimiters:
   BracesRequiredMethods:
     - expect
 
 Style/Documentation:
+  Enabled: false
+
+Style/FormatStringToken:
   Enabled: false
 
 Style/Lambda:
