@@ -9,10 +9,6 @@ module Nomenclator
       @person_name = person_name
     end
 
-    def first_name
-      @first_name ||= first_and_middle_name_words.first
-    end
-
     def preferred_name
       return nil if @person_name.preferred_name.nil?
 
@@ -20,22 +16,18 @@ module Nomenclator
       @preferred_name unless @preferred_name.empty?
     end
 
-    def middle_name_words
-      @middle_name_words ||= first_and_middle_name_words.drop(1)
-    end
-
     def last_name
       @last_name ||= TextNormalizer.normalize_for_comparison(@person_name.last_name)
-    end
-
-    def last_name_words
-      @last_name_words ||= split_into_words(@person_name.last_name).uniq
     end
 
     def distinctive_last_name_words
       @distinctive_last_name_words ||= last_name_words.reject do |word|
         Vocabulary::NameWords.particle?(word) || Vocabulary::NameWords.conjunction?(word)
       end
+    end
+
+    def last_name_words
+      @last_name_words ||= split_into_words(@person_name.last_name).uniq
     end
 
     def name_suffix
@@ -61,6 +53,14 @@ module Nomenclator
 
       remaining_words = words.drop(joined_word_count)
       dup.tap { |name| name.replace_first_and_middle_name(other.first_name, remaining_words) }
+    end
+
+    def middle_name_words
+      @middle_name_words ||= first_and_middle_name_words.drop(1)
+    end
+
+    def first_name
+      @first_name ||= first_and_middle_name_words.first
     end
 
     protected

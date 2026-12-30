@@ -3,12 +3,15 @@
 module Nomenclator
   module Parts
     class Name < Base
+      extend Capitalizable
+      extend Normalizable
+
       def value
-        words.map { |word| capitalize_name(word) }.join(" ")
+        @words.map { |word| capitalize_name(word) }.join(" ")
       end
 
       def separate_initials
-        words.flat_map do |word|
+        @words.flat_map do |word|
           if connects_names?(word) && !last?(word)
             [write_conjunction_or_initial(word)]
           else
@@ -19,11 +22,51 @@ module Nomenclator
 
       private
 
-      def leading?(word)
-        first?(word)
+      def write_conjunction_or_initial(word)
+        next_word = word_after(word)
+        initial_expected = next_word.single_initial? || next_word.korean_name_syllable?
+        text = initial_expected ? "#{word.text.capitalize}." : word.text.downcase
+
+        Word.new(text)
       end
 
-      def uppercase?(word)
+      def separate_word(word)
+        two_letter_name?(word) ? [word] : word.separate_initials
+      end
+
+      ##########################################################################
+      ## Capitalization
+      ##########################################################################
+
+      def capitalize_word(word)
+        uppercase_expected?(word) ? word.uppercased : capitalize_name(word)
+      end
+
+      def capitalize_name(word)
+        connecting = !last?(word) && !word.quoted? && (word.particle? || connects_names?(word))
+        connecting ? capitalize_connecting_word(word) : capitalize_plain_word(word)
+      end
+
+      def capitalize_connecting_word(word)
+        return word.written_text if written_deliberately?(word)
+
+        capitalization_expected = opening?(word) || word.capitalized_particle?
+        capitalization_expected ? capitalize_plain_word(word) : word.lowercased
+      end
+
+      def capitalize_plain_word(word)
+        word.capitalized(with: organization_name_included? ? WordCapitalizers::OrganizationName : word_capitalizer)
+      end
+
+      def word_capitalizer
+        WordCapitalizers::Name
+      end
+
+      ##########################################################################
+      ## Conditions
+      ##########################################################################
+
+      def uppercase_expected?(word)
         return true if word.unmistakable_numeral?
         return false if word.unmistakable_suffix? || word.title?
 
@@ -34,41 +77,26 @@ module Nomenclator
         word.vowel_then_consonant?
       end
 
-      def separate_word(word)
-        two_letter_name?(word) ? [word] : word.separate_initials
+      def organization_name_included?
+        return false if @name_text.nil?
+
+        @name_text.organization_name_included?
       end
 
-      def write_conjunction_or_initial(word)
-        next_word = word_after(word)
-        initial_expected = next_word.single_initial? || next_word.korean_name_syllable?
-        text = initial_expected ? "#{word.text.capitalize}." : word.text.downcase
-
-        Word.new(text)
+      def written_deliberately?(word)
+        !word.single_cased? || (word.lowercase? && !single_cased?)
       end
 
-      ##########################################################################
-      ## Capitalization
-      ##########################################################################
-
-      def capitalize_word(word)
-        uppercase?(word) ? word.uppercased : capitalize_name(word)
-      end
-
-      def capitalize_name(word)
-        connecting_word = !last?(word) && !word.quoted? && (word.particle? || connects_names?(word))
-        connecting_word ? capitalize_connecting_word(word) : word.capitalized
-      end
-
-      def capitalize_connecting_word(word)
-        return word.written_text unless word.single_case?
-        return word.written_text if word.lowercase? && !single_case?
-
-        capitalization_expected = leading?(word) || word.capitalized_particle?
-        capitalization_expected ? word.capitalized : word.lowercased
+      def opening?(word)
+        leading?(word)
       end
 
       def connects_names?(word)
-        !leading?(word) && word.conjunction?(in_single_case: single_case?)
+        !leading?(word) && word.conjunction?(name_single_cased: single_cased?)
+      end
+
+      def leading?(word)
+        first?(word)
       end
     end
   end

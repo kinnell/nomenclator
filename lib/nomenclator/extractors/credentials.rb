@@ -11,10 +11,10 @@ module Nomenclator
         words = words_before_suffixes_in(segment)
         return words if credentials_only?(segment, words)
 
-        followed_by_suffix = words.size < segment.size
+        suffix_following = words.size < segment.size
 
         credentials = words.reverse_each.take_while do |word|
-          trailing_credential?(word, segment: segment, followed_by_suffix: followed_by_suffix)
+          trailing_credential?(word, segment: segment, suffix_following: suffix_following)
         end
 
         credentials.reverse
@@ -71,14 +71,14 @@ module Nomenclator
       ## Credentials after a name
       ##########################################################################
 
-      def trailing_credential?(word, segment:, followed_by_suffix:)
+      def trailing_credential?(word, segment:, suffix_following:)
         return false if segment.first?(word) || !word.credential?
         return false if written_as_name?(word) || possible_name?(word)
 
         if first_segment?(segment)
           enough_words_before?(word, segment: segment) || credential_after_one_word?(word)
         else
-          !possible_initials?(word, followed_by_suffix: followed_by_suffix)
+          !possible_initials?(word, suffix_following: suffix_following)
         end
       end
 
@@ -87,12 +87,12 @@ module Nomenclator
       end
 
       def possible_name?(word)
-        Vocabulary::Credentials.also_used_as_name?(word.text) && single_case? && !word.text.include?(".")
+        Vocabulary::Credentials.also_used_as_name?(word.text) && single_cased? && !word.text.include?(".")
       end
 
-      def possible_initials?(word, followed_by_suffix:)
+      def possible_initials?(word, suffix_following:)
         return false unless Vocabulary::Credentials.resembles_initials?(word.text)
-        return true if followed_by_suffix
+        return true if suffix_following
         return false unless word.text.include?(".")
 
         normalized_credential = Vocabulary::Credentials.normalize_for_lookup(word.text)
@@ -100,18 +100,18 @@ module Nomenclator
       end
 
       def credential_after_one_word?(word)
-        return false if single_case? || !word.uppercase?
+        return false if single_cased? || !word.uppercase?
 
         !Vocabulary::Credentials.also_used_as_name?(word.text) && !Vocabulary::Credentials.resembles_initials?(word.text)
       end
 
-      def single_case?
-        return @single_case if defined?(@single_case)
+      def single_cased?
+        return @single_cased if defined?(@single_cased)
 
         words = @segments.flat_map(&:words)
         text = words.map(&:text).join
 
-        @single_case = LetterCase.single?(text)
+        @single_cased = LetterCase.single_cased?(text)
       end
     end
   end

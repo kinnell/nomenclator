@@ -131,8 +131,8 @@ module Nomenclator
       validate_finite_numbers!(weights.values)
 
       negative_weight_included = weights.values.any?(&:negative?)
-      required_weights_positive = weights.values_at(:last_name, :first_name).all?(&:positive?)
-      raise ArgumentError, "Weights cannot be negative, and :last_name and :first_name must be above 0" if negative_weight_included || !required_weights_positive
+      required_weights = weights.values_at(:last_name, :first_name)
+      raise ArgumentError, "Weights cannot be negative, and :last_name and :first_name must be above 0" if negative_weight_included || !required_weights.all?(&:positive?)
 
       @settings.weights = weights.freeze
     end
@@ -146,8 +146,8 @@ module Nomenclator
       validate_finite_numbers!(thresholds.values)
 
       possible, likely = thresholds.values_at(:possible, :likely)
-      thresholds_in_order = possible.positive? && possible < likely && likely <= 1
-      raise ArgumentError, "Expected 0 < :possible < :likely <= 1" unless thresholds_in_order
+      thresholds_ordered = possible.positive? && possible < likely && likely <= 1
+      raise ArgumentError, "Expected 0 < :possible < :likely <= 1" unless thresholds_ordered
 
       @settings.thresholds = thresholds.dup.freeze
     end
@@ -188,11 +188,6 @@ module Nomenclator
       text.match?(SINGLE_WORD_REGEXP)
     end
 
-    def validate_phrases!(phrases)
-      invalid_phrases = phrases.reject { |phrase| phrase.is_a?(String) || phrase.is_a?(Symbol) }
-      raise ArgumentError, "Expected phrases as text, got: #{invalid_phrases.map(&:inspect).join(', ')}" unless invalid_phrases.empty?
-    end
-
     def normalize_phrases(phrases, issue:)
       raise ArgumentError, "Unknown issue: #{issue}" unless Vocabulary::Issues::ISSUES_WITH_PHRASES.include?(issue)
 
@@ -204,6 +199,11 @@ module Nomenclator
       end
 
       normalized_phrases.reject(&:empty?).each(&:freeze)
+    end
+
+    def validate_phrases!(phrases)
+      invalid_phrases = phrases.reject { |phrase| phrase.is_a?(String) || phrase.is_a?(Symbol) }
+      raise ArgumentError, "Expected phrases as text, got: #{invalid_phrases.map(&:inspect).join(', ')}" unless invalid_phrases.empty?
     end
   end
 

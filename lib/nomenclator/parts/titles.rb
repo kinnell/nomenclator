@@ -4,7 +4,7 @@ module Nomenclator
   module Parts
     class Titles < Base
       def value
-        words.each_with_object([]) do |word, titles|
+        @words.each_with_object([]) do |word, titles|
           if word.connects_titles?
             titles[-1] = "#{titles.last} #{word.text.downcase}"
           elsif word_before(word)&.connects_titles?

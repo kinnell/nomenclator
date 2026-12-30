@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+### Added
+
+- `Nomenclator::FirstName.normalize("KINNELL")` does the same as `Nomenclator.normalize("KINNELL", as: :first_name)`, and `Nomenclator::FirstName.capitalize("KINNELL")` the same as `Nomenclator.capitalize("KINNELL", as: :first_name)`. `FullName`, `PreferredName`, `MiddleName`, `LastName` and `NameSuffix` have both methods too.
+- `Nomenclator.capitalize` accepts `:preferred_name`, `:name_suffix` and their aliases as `as`
+
+### Changed
+
+- `capitalize`, `normalize`, `parse` and `parse_fields` capitalize every particle that starts a last name in a single case, so "DE LA CRUZ" becomes "De La Cruz" instead of "De la Cruz". They do the same after a hyphen, as in "Garcia-De La Cruz", for sentence case, such as "De la cruz", and for all-caps particles in a mixed-case name, such as "Maria DE LA Cruz" and "Garcia-DE LA Cruz".
+- `capitalize`, `normalize`, `parse` and `parse_fields` add a second capital to an all-caps or lowercase name that starts with "Mac" and a vowel, "C" or "H" only when it is a well-known last name, so "MACOMB" becomes "Macomb" instead of "MacOmb", and "MACARTHUR" becomes "MacArthur" as a last name and "Macarthur" as a first name. Names with "J", "X", "Y" or "Z" after "Mac" no longer get one either. The names of organizations follow the same rule, so "MACHINE SHOP LLC" becomes "Machine Shop LLC" instead of "MacHine Shop LLC".
+- "Maclen", "Maclovia", "Maclovio", "Macready", "Macrino", "Macristina", "Macsen" and "Macwan" no longer get a second capital
+
+### Fixed
+
+- `capitalize`, `normalize`, `parse` and `parse_fields` correct stray capitals that cannot be deliberate, so "JOhn" becomes "John", "McDONALD" becomes "McDonald" and "SMITH-Jones" becomes "Smith-Jones". Capitals that could be deliberate are kept, such as "OBrien", "DJuan" and "SmithJR".
+
 ## [0.4.0] - 2026-12-30
 
 ### Fixed

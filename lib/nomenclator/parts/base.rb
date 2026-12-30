@@ -3,19 +3,19 @@
 module Nomenclator
   module Parts
     class Base < WordSequence
-      def initialize(words, in_single_case: nil)
+      def initialize(words, name_text: nil)
         super(words)
-        @in_single_case = in_single_case
+        @name_text = name_text
       end
 
       def capitalize_words
-        words.to_h { |word| [word, capitalize_word(word)] }
+        @words.to_h { |word| [word, capitalize_word(word)] }
       end
 
-      def single_case?
-        return @in_single_case unless @in_single_case.nil?
+      def single_cased?
+        return @single_cased if defined?(@single_cased)
 
-        @in_single_case = super
+        @single_cased = @name_text ? @name_text.single_cased? : super
       end
     end
   end

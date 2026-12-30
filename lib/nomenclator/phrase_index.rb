@@ -27,12 +27,12 @@ module Nomenclator
       freeze
     end
 
-    def organization_name?(text)
+    def organization_name_included?(text)
       normalized_text = Vocabulary::Issues.normalize_for_lookup(text)
       find_issues_included_in(normalized_text, @phrases_anywhere).include?(:organization_name)
     end
 
-    def find_issues(person_name, whole_name: true)
+    def find_issues(person_name, whole_name_provided: true)
       names = [person_name.first_name, person_name.middle_name, person_name.last_name]
       entire_name = Vocabulary::Issues.normalize_for_lookup(names.compact.join(" "))
       return [] unless first_word_included?(entire_name)
@@ -48,7 +48,7 @@ module Nomenclator
         *@entire_last_names[last_name],
       ]
 
-      issues.concat(find_issues_for_entire_name(first_and_last_name)) if whole_name
+      issues.concat(find_issues_for_entire_name(first_and_last_name)) if whole_name_provided
       issues.concat(@repeated_names.fetch(first_name, [])) if first_name == last_name
       issues.concat(@entire_first_names_with_slash.fetch(first_name, [])) if person_name.first_name&.include?("/")
 

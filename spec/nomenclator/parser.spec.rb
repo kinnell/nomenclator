@@ -181,6 +181,14 @@ RSpec.describe "Parsing text into a Person Name" do
         expect(name).to have_attributes(first_name: "John", middle_name: "A.", last_name: "Smith", name_suffix: nil)
       end
     end
+
+    context "with an all-caps 'Y' between first names in a mixed-case name" do
+      let(:input) { "MARY Y ANN Smith" }
+
+      it "reads the 'Y' as an initial" do
+        expect(name).to have_attributes(first_name: "Mary", middle_name: "Y. Ann", last_name: "Smith")
+      end
+    end
   end
 
   ##############################################################################
@@ -1185,8 +1193,8 @@ RSpec.describe "Parsing text into a Person Name" do
     context "with an all-caps particle" do
       let(:input) { "MARIA DE LA CRUZ" }
 
-      it "capitalizes only the first particle" do
-        expect(name).to have_attributes(first_name: "Maria", middle_name: nil, last_name: "De la Cruz", name_suffix: nil)
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", middle_name: nil, last_name: "De La Cruz", name_suffix: nil)
       end
     end
 
@@ -1273,8 +1281,80 @@ RSpec.describe "Parsing text into a Person Name" do
     context "with all-caps particles in a mixed-case name" do
       let(:input) { "Maria DE LA Cruz" }
 
-      it "capitalizes only the first one" do
-        expect(name).to have_attributes(first_name: "Maria", last_name: "De la Cruz")
+      it "capitalizes both" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with all-caps particles after a hyphen in a mixed-case name" do
+      let(:input) { "Garcia-DE LA Cruz, Maria" }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Garcia-De La Cruz")
+      end
+    end
+
+    context "with a sentence-case name that has two particles" do
+      let(:input) { "Maria de la cruz" }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with only the last name in capitals and two particles" do
+      let(:input) { "DE LA CRUZ, Maria" }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with two particles after a hyphen" do
+      let(:input) { "GARCIA-DE LA CRUZ, MARIA" }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Garcia-De La Cruz")
+      end
+    end
+
+    context "with a listed Mac name as the first and last name" do
+      let(:input) { "MACARTHUR MACARTHUR" }
+
+      it "capitalizes the letter after 'Mac' only in the last name" do
+        expect(name).to have_attributes(first_name: "Macarthur", last_name: "MacArthur")
+      end
+    end
+
+    context "with an unlisted Mac last name" do
+      let(:input) { "ANN MACOMB" }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Macomb")
+      end
+    end
+
+    context "with stray capitals" do
+      let(:input) { "JOhn McDONALD" }
+
+      it "corrects both names" do
+        expect(name).to have_attributes(first_name: "John", last_name: "McDonald")
+      end
+    end
+
+    context "with an all-caps piece in a hyphenated last name" do
+      let(:input) { "Ann SMITH-Jones" }
+
+      it "corrects the piece" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Smith-Jones")
+      end
+    end
+
+    context "with capitals that can be deliberate" do
+      let(:input) { "DJuan OBrien" }
+
+      it "keeps them" do
+        expect(name).to have_attributes(first_name: "DJuan", last_name: "OBrien")
       end
     end
 
@@ -1291,6 +1371,22 @@ RSpec.describe "Parsing text into a Person Name" do
 
       it "capitalizes both names" do
         expect(name).to have_attributes(first_name: "Mary/Ann", last_name: "Smith")
+      end
+    end
+
+    context "with an all-lowercase last name after an all-caps first name" do
+      let(:input) { "JOHN de la cruz" }
+
+      it "keeps the particles as written" do
+        expect(name).to have_attributes(first_name: "John", last_name: "de la Cruz")
+      end
+    end
+
+    context "with all-lowercase particles in the preferred name of a mixed-case name" do
+      let(:input) { "Mary Smith (de la cruz)" }
+
+      it "keeps the particles as written" do
+        expect(name).to have_attributes(first_name: "Mary", preferred_name: "de la Cruz", last_name: "Smith")
       end
     end
   end
@@ -1946,7 +2042,7 @@ RSpec.describe "Parsing text into a Person Name" do
       let(:input) { "DE LA CRUZ, MD" }
 
       it "keeps the whole last name" do
-        expect(name).to have_attributes(first_name: nil, middle_name: nil, last_name: "De la Cruz", name_suffix: nil, credentials: ["MD"])
+        expect(name).to have_attributes(first_name: nil, middle_name: nil, last_name: "De La Cruz", name_suffix: nil, credentials: ["MD"])
       end
     end
 

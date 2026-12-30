@@ -27,7 +27,7 @@ module Nomenclator
         particle_index = (1...last_index).find { |index| words[index].particle? }
 
         conjunction_index = (2...last_index).find do |index|
-          words[index].conjunction?(in_single_case: @name_text.single_case?)
+          words[index].conjunction?(name_single_cased: @name_text.single_cased?)
         end
 
         index_before_conjunction = conjunction_index&.pred
@@ -40,7 +40,7 @@ module Nomenclator
         return false unless first_word.particle?
         return true if segment.size > 2 && second_word.particle?
 
-        @name_text.text.include?(",") && first_word.lowercase? && !@name_text.single_case?
+        @name_text.text.include?(",") && first_word.lowercase? && !@name_text.single_cased?
       end
     end
   end

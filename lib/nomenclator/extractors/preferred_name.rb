@@ -5,11 +5,8 @@ module Nomenclator
     class PreferredName
       PARENTHESES_REGEXP = %r{\(([^()]*)\)}
 
-      QUOTES_REGEXPS = [
-        %r{"([^"]*)"},
-        %r{(?<=\A|[ ,])'([^']+)'(?=[ ,]|\z)},
-      ].freeze
-
+      DOUBLE_QUOTES_REGEXP = %r{"([^"]*)"}
+      SINGLE_QUOTES_REGEXP = %r{(?<=\A|[ ,])'([^']+)'(?=[ ,]|\z)}
       ANY_ENCLOSING_CHARACTER_REGEXP = %r{["'()]}
       UNCLOSED_PARENTHESIS_REGEXP = %r{\([^()]*\z}
       LEFTOVER_ENCLOSING_CHARACTERS_REGEXP = %r{["()]}
@@ -37,29 +34,32 @@ module Nomenclator
       attr_reader :text_without_preferred_name
 
       class << self
-        def organization_or_trust?(text)
-          text.match?(TRUST_REGEXP) || Settings.current.phrase_index.organization_name?(text)
-        end
-
         def remove_organizations(text)
-          enclosed_text_regexps = [PARENTHESES_REGEXP, *QUOTES_REGEXPS, UNCLOSED_PARENTHESIS_REGEXP]
+          enclosed_text_regexps = [PARENTHESES_REGEXP, DOUBLE_QUOTES_REGEXP, SINGLE_QUOTES_REGEXP, UNCLOSED_PARENTHESIS_REGEXP]
 
           enclosed_text_regexps.reduce(text) do |current_text, regexp|
             current_text.gsub(regexp) do |enclosed_text|
-              organization_or_trust?(enclosed_text) ? " " : enclosed_text
+              organization_or_trust_included?(enclosed_text) ? " " : enclosed_text
             end
           end
+        end
+
+        def organization_or_trust_included?(text)
+          text.match?(TRUST_REGEXP) || Settings.current.phrase_index.organization_name_included?(text)
         end
       end
 
       def initialize(text)
         @text_without_preferred_name = text
+        @enclosed_texts_by_style = []
         return unless text.match?(ANY_ENCLOSING_CHARACTER_REGEXP)
 
-        text_without_parentheses, parenthesized_texts = extract_enclosed_texts(text, [PARENTHESES_REGEXP])
-        remaining_text, quoted_texts = extract_enclosed_texts(text_without_parentheses, QUOTES_REGEXPS)
+        text_without_parentheses, parenthesized_texts = extract_enclosed_texts(text, PARENTHESES_REGEXP)
+        text_without_double_quotes, double_quoted_texts = extract_enclosed_texts(text_without_parentheses, DOUBLE_QUOTES_REGEXP)
+        remaining_text, single_quoted_texts = extract_enclosed_texts(text_without_double_quotes, SINGLE_QUOTES_REGEXP)
+        @enclosed_texts_by_style = [parenthesized_texts, double_quoted_texts, single_quoted_texts]
 
-        enclosed_preferred_name = find_preferred_name(quoted_texts) || find_preferred_name(parenthesized_texts)
+        enclosed_preferred_name = find_preferred_name(double_quoted_texts) || find_preferred_name(single_quoted_texts) || find_preferred_name(parenthesized_texts)
         @preferred_name = enclosed_preferred_name&.text
         @preferred_name_byte_range = enclosed_preferred_name&.byte_range
 
@@ -67,22 +67,28 @@ module Nomenclator
         @text_without_preferred_name = text_without_unclosed_parenthesis.gsub(LEFTOVER_ENCLOSING_CHARACTERS_REGEXP, " ")
       end
 
+      def enclosed_byte_range_for(byte_position)
+        byte_ranges = @enclosed_texts_by_style.filter_map do |enclosed_texts|
+          enclosed_texts.bsearch { |enclosed_text| enclosed_text.byte_range.end > byte_position }&.byte_range
+        end
+
+        byte_ranges.find { |byte_range| byte_range.cover?(byte_position) }
+      end
+
       private
 
-      def extract_enclosed_texts(text, regexps)
+      def extract_enclosed_texts(text, regexp)
         enclosed_texts = []
 
-        remaining_text = regexps.reduce(text) do |current_text, regexp|
-          current_text.gsub(regexp) do |text_with_enclosing_characters|
-            match = Regexp.last_match
-            enclosed_text = remove_enclosing_characters(match[1])
-            next text_with_enclosing_characters.gsub(ANY_ENCLOSING_CHARACTER_REGEXP, " ") if Vocabulary::Suffixes.unmistakable?(enclosed_text)
+        remaining_text = text.gsub(regexp) do |text_with_enclosing_characters|
+          match = Regexp.last_match
+          enclosed_text = remove_enclosing_characters(match[1])
+          next text_with_enclosing_characters.gsub(ANY_ENCLOSING_CHARACTER_REGEXP, " ") if Vocabulary::Suffixes.unmistakable?(enclosed_text)
 
-            start_offset, end_offset = match.byteoffset(0)
-            enclosed_texts << EnclosedText.new(text: enclosed_text, byte_range: start_offset...end_offset)
+          start_offset, end_offset = match.byteoffset(0)
+          enclosed_texts << EnclosedText.new(text: enclosed_text, byte_range: start_offset...end_offset)
 
-            build_blank_text(text_with_enclosing_characters)
-          end
+          build_blank_text(text_with_enclosing_characters)
         end
 
         [remaining_text, enclosed_texts]
@@ -104,7 +110,7 @@ module Nomenclator
       end
 
       def note?(text)
-        return true if Vocabulary::Initials.single?(text) || self.class.organization_or_trust?(text)
+        return true if Vocabulary::Initials.single?(text) || self.class.organization_or_trust_included?(text)
 
         NOTE_REGEXPS.any? { |regexp| text.match?(regexp) }
       end

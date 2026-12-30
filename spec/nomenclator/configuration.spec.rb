@@ -405,6 +405,16 @@ RSpec.describe Nomenclator::Configuration do
       end
     end
 
+    context "with two capitals at the start of an added preferred name" do
+      let(:output) { Nomenclator.capitalize("DRixie", as: :first_name) }
+
+      before { Nomenclator.configure { |config| config.add_preferred_names("Beatrix" => ["Drixie"]) } }
+
+      it "uses title case" do
+        expect(output).to eq("Drixie")
+      end
+    end
+
     context "with another spelling of the formal name" do
       let(:input1) { "Zibby Jones" }
       let(:input2) { "Elisabeth Jones" }
@@ -702,6 +712,16 @@ RSpec.describe Nomenclator::Configuration do
 
       it "does not read it as truncated" do
         expect(comparison).to have_attributes(level: :none, reasons: [:first_name_conflict])
+      end
+    end
+
+    context "with two capitals at the start of a built-in preferred name" do
+      let(:output) { Nomenclator.capitalize("ABraham", as: :first_name) }
+
+      before { Nomenclator.configure { |config| config.replace_preferred_names("Beatrix" => ["Drixie"]) } }
+
+      it "uses title case" do
+        expect(output).to eq("Abraham")
       end
     end
   end
@@ -1179,12 +1199,34 @@ RSpec.describe Nomenclator::Configuration do
         expect { configurations.first.remove_titles("Judge") }.to raise_error(FrozenError)
       end
 
+      it "raises a FrozenError exception for an added flagged phrase" do
+        expect { configurations.first.add_flagged_phrases("Zztest", issue: :test_record) }.to raise_error(FrozenError)
+      end
+
+      it "raises a FrozenError exception for a removed flagged phrase" do
+        expect { configurations.first.remove_flagged_phrases("Zztest", issue: :test_record) }.to raise_error(FrozenError)
+      end
+
       it "raises a FrozenError exception for an added preferred name" do
         expect { configurations.first.add_preferred_names("Elizabeth" => ["Zibby"]) }.to raise_error(FrozenError)
       end
 
       it "raises a FrozenError exception for new weights" do
         expect { configurations.first.weights = { last_name: 0.5, first_name: 0.5, middle_name: 0, name_suffix: 0 } }.to raise_error(FrozenError)
+      end
+
+      context "when the FrozenError exception for an added title is rescued" do
+        let(:input) { "Archdeacon Ann Lee" }
+
+        before do
+          configurations.first.add_titles("Archdeacon")
+        rescue FrozenError
+          nil
+        end
+
+        it "does not recognize the title" do
+          expect(name).to have_attributes(titles: [], first_name: "Archdeacon", middle_name: "Ann", last_name: "Lee")
+        end
       end
     end
 

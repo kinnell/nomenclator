@@ -11,23 +11,23 @@ module Nomenclator
       SUFFIXES_ALSO_USED_AS_NAMES = DATA.fetch("also_used_as_names")
 
       class << self
-        def recognized?(text)
-          !find_standard_form(text).nil?
+        def unmistakable?(text)
+          recognized?(text) && !only_after_last_name?(text) && !also_used_as_name?(text)
+        end
+
+        def also_used_as_name?(text)
+          key = normalize_for_lookup(text)
+          suffix_added = Settings.current.suffixes.key?(key) && !STANDARD_FORMS.key?(key)
+
+          SUFFIXES_ALSO_USED_AS_NAMES.include?(key) || suffix_added
         end
 
         def only_after_last_name?(text)
           SUFFIXES_ONLY_AFTER_LAST_NAMES.include?(normalize_for_lookup(text))
         end
 
-        def also_used_as_name?(text)
-          key = normalize_for_lookup(text)
-          custom_suffix = Settings.current.suffixes.key?(key) && !STANDARD_FORMS.key?(key)
-
-          SUFFIXES_ALSO_USED_AS_NAMES.include?(key) || custom_suffix
-        end
-
-        def unmistakable?(text)
-          recognized?(text) && !only_after_last_name?(text) && !also_used_as_name?(text)
+        def recognized?(text)
+          !find_standard_form(text).nil?
         end
 
         def standardize(text)

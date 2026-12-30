@@ -25,6 +25,7 @@ module Nomenclator
     attr_reader :added_phrases
     attr_reader :removed_phrases
     attr_reader :phrase_index
+    attr_reader :formal_names
     attr_accessor :formal_names_by_preferred_name
     attr_accessor :less_common_formal_names_by_preferred_name
     attr_accessor :added_formal_names_by_preferred_name
@@ -85,6 +86,7 @@ module Nomenclator
       end
 
       @phrase_index = PhraseIndex.new(added_phrases: @added_phrases, removed_phrases: @removed_phrases)
+      @formal_names = Set.new([*@formal_names_by_preferred_name.values, *@added_formal_names_by_preferred_name.values].flatten).freeze
 
       super
     end

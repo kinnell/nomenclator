@@ -4,7 +4,7 @@ module Nomenclator
   module Parts
     class Credentials < Base
       def value
-        words.map { |word| Vocabulary::Credentials.standardize(word.text) }
+        @words.map { |word| Vocabulary::Credentials.standardize(word.text) }
       end
 
       private

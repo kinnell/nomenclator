@@ -16,6 +16,7 @@ module Nomenclator
       KOREAN_NAME_SYLLABLES = Set.new(DATA.fetch("korean_name_syllables")).freeze
       MISSING_MIDDLE_NAME_CODES = Set.new(DATA.fetch("missing_middle_name_codes")).freeze
       NAMES_WITHOUT_MAC_PREFIX = Set.new(DATA.fetch("names_without_mac_prefix")).freeze
+      LAST_NAMES_WITH_MAC_PREFIX = Set.new(DATA.fetch("last_names_with_mac_prefix")).freeze
 
       class << self
         def particle?(word)
@@ -36,15 +37,15 @@ module Nomenclator
           LAST_NAME_CONJUNCTIONS.include?(word.downcase)
         end
 
-        def newborn_abbreviation?(word)
-          NEWBORN_ABBREVIATIONS.include?(word.downcase)
-        end
-
         def resembles_initials?(word)
           return true if newborn_abbreviation?(word)
 
           lowercase_word = word.downcase
           NAMES_RESEMBLING_INITIALS.include?(lowercase_word) || PLACEHOLDERS_RESEMBLING_INITIALS.include?(lowercase_word)
+        end
+
+        def newborn_abbreviation?(word)
+          NEWBORN_ABBREVIATIONS.include?(word.downcase)
         end
 
         def first_name_resembling_initials?(word)
@@ -61,6 +62,10 @@ module Nomenclator
 
         def name_without_mac_prefix?(word)
           NAMES_WITHOUT_MAC_PREFIX.include?(word.downcase)
+        end
+
+        def last_name_with_mac_prefix?(word)
+          LAST_NAMES_WITH_MAC_PREFIX.include?(word.downcase)
         end
 
         def normalize_for_lookup(word)

@@ -28,20 +28,20 @@ module Nomenclator
 
     private
 
-    def credential_extractor
-      @credential_extractor ||= Extractors::Credentials.new(@name_text.segments)
-    end
-
-    def suffix_extractor
-      @suffix_extractor ||= Extractors::Suffixes.new(credential_extractor.remaining_segments)
+    def last_name_extractor
+      @last_name_extractor ||= Extractors::LastName.new(title_extractor.remaining_segments, name_text: @name_text)
     end
 
     def title_extractor
       @title_extractor ||= Extractors::Titles.new(suffix_extractor.remaining_segments)
     end
 
-    def last_name_extractor
-      @last_name_extractor ||= Extractors::LastName.new(title_extractor.remaining_segments, name_text: @name_text)
+    def suffix_extractor
+      @suffix_extractor ||= Extractors::Suffixes.new(credential_extractor.remaining_segments)
+    end
+
+    def credential_extractor
+      @credential_extractor ||= Extractors::Credentials.new(@name_text.segments)
     end
   end
 

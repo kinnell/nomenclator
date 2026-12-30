@@ -2,7 +2,18 @@
 
 module Nomenclator
   module Parts
-    class Suffix < Base
+    class NameSuffix < Base
+      extend Capitalizable
+      extend Normalizable
+
+      class << self
+        private
+
+        def standardize(name_text)
+          Vocabulary::Suffixes.standardize(name_text.text)
+        end
+      end
+
       def value
         first&.text
       end

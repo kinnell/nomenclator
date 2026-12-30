@@ -4,12 +4,14 @@ module Nomenclator
   module TextNormalizer
     NORMALIZED_TEXT_REGEXP = %r{\A["-:<->@-Z^_a-z|~À-ſ]+(?: ["-:<->@-Z^_a-z|~À-ſ]+)*\z}
     INVISIBLE_CHARACTERS = "\\u00AD\\u200B\\u200E\\u200F\\u202A-\\u202E\\u2060\\u2066-\\u2069\\uFEFF"
-    INVISIBLE_JOINERS = "\\u200C\\u200D"
-    INVISIBLE_CHARACTERS_REGEXP = %r{[#{INVISIBLE_CHARACTERS}]|(?<=\p{Latin}|[[:space:]])[#{INVISIBLE_JOINERS}]+}
+    INVISIBLE_JOINER_CHARACTERS = "\\u200C\\u200D"
+    INVISIBLE_CHARACTERS_REGEXP = %r{[#{INVISIBLE_CHARACTERS}]|(?<=\p{Latin}|[[:space:]])[#{INVISIBLE_JOINER_CHARACTERS}]+}
     COMPATIBILITY_CHARACTERS_REGEXP = %r{[\u2160-\u217F\uFB00-\uFB06]}
     APOSTROPHE_VARIANTS_REGEXP = %r{[\u0060\u00B4\u2018\u2019\u201B\u2032\uFF07]}
     DOUBLE_QUOTE_VARIANTS_REGEXP = %r{[\u00AB\u00BB\u201C-\u201F\u2033\u2039\u203A\uFF02]}
     HYPHEN_VARIANTS_REGEXP = %r{[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]}
+    HYPHEN_CHARACTERS = "\\-#{HYPHEN_VARIANTS_REGEXP.source}".freeze
+    APOSTROPHE_CHARACTERS = "'#{APOSTROPHE_VARIANTS_REGEXP.source}".freeze
     COMMA_VARIANTS_REGEXP = %r{[\u060C\u3001\uFE50\uFF0C]}
     GREEK_QUESTION_MARK = "\\u037E"
     STRAY_PUNCTUATION_REGEXP = %r{[;!?¡¿…\\\[\]{}]}
@@ -135,13 +137,12 @@ module Nomenclator
         text.gsub(WHITESPACE_REGEXP, " ").strip
       end
 
-      def remove_diacritics(text)
-        return text if text.ascii_only?
-        return text.gsub(ACCENTED_LETTERS_REGEXP, LETTERS_BY_ACCENTED_LETTER) if text.match?(COMMON_LATIN_TEXT_REGEXP)
+      def normalize_for_comparison(text)
+        ascii_text = convert_to_ascii(text)
+        lowercase_text = ascii_text.downcase(:fold)
+        return lowercase_text.delete("^a-z0-9") if lowercase_text.ascii_only?
 
-        decomposed_text = text.unicode_normalize(:nfd)
-        text_without_diacritics = decomposed_text.gsub(DIACRITICS_REGEXP, "")
-        text_without_diacritics.unicode_normalize(:nfc)
+        lowercase_text.gsub(NON_WORD_CHARACTERS_REGEXP, "")
       end
 
       def convert_to_ascii(text)
@@ -151,12 +152,13 @@ module Nomenclator
         text_without_diacritics.gsub(ASCII_REPLACEMENTS_REGEXP, ASCII_REPLACEMENTS)
       end
 
-      def normalize_for_comparison(text)
-        ascii_text = convert_to_ascii(text)
-        lowercase_text = ascii_text.downcase(:fold)
-        return lowercase_text.delete("^a-z0-9") if lowercase_text.ascii_only?
+      def remove_diacritics(text)
+        return text if text.ascii_only?
+        return text.gsub(ACCENTED_LETTERS_REGEXP, LETTERS_BY_ACCENTED_LETTER) if text.match?(COMMON_LATIN_TEXT_REGEXP)
 
-        lowercase_text.gsub(NON_WORD_CHARACTERS_REGEXP, "")
+        decomposed_text = text.unicode_normalize(:nfd)
+        text_without_diacritics = decomposed_text.gsub(DIACRITICS_REGEXP, "")
+        text_without_diacritics.unicode_normalize(:nfc)
       end
 
       def convert_to_utf8(text)

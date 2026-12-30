@@ -26,10 +26,6 @@ module Nomenclator
       freeze
     end
 
-    def comparable?
-      level != :not_comparable
-    end
-
     def qualifies?(minimum_level: nil, minimum_score: nil)
       minimum_level = DEFAULT_MINIMUM_LEVEL if minimum_level.nil?
       validate_minimum_level!(minimum_level)
@@ -38,13 +34,8 @@ module Nomenclator
       comparable? && reaches_level?(minimum_level) && reaches_score?(minimum_score)
     end
 
-    def to_h
-      {
-        level: level,
-        score: score,
-        reasons: reasons,
-        part_scores: part_scores,
-      }
+    def comparable?
+      @level != :not_comparable
     end
 
     def ==(other)
@@ -57,14 +48,23 @@ module Nomenclator
       [self.class, to_h].hash
     end
 
+    def to_h
+      {
+        level: @level,
+        score: @score,
+        reasons: @reasons,
+        part_scores: @part_scores,
+      }
+    end
+
     private
 
     def reaches_level?(minimum_level)
-      LEVELS.index(level) >= LEVELS.index(minimum_level)
+      LEVELS.index(@level) >= LEVELS.index(minimum_level)
     end
 
     def reaches_score?(minimum_score)
-      minimum_score.nil? || score >= minimum_score
+      minimum_score.nil? || @score >= minimum_score
     end
 
     def validate_minimum_level!(minimum_level)

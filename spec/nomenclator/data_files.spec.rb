@@ -107,6 +107,40 @@ RSpec.describe "Data files" do
     end
   end
 
+  describe "Listing Mac names" do
+    let(:data) { YAML.safe_load_file(SPEC_PATH.join("../lib/nomenclator/data/name_words.yml")) }
+    let(:names_with_prefix) { data.fetch("last_names_with_mac_prefix") }
+    let(:names_without_prefix) { data.fetch("names_without_mac_prefix") }
+
+    it "keeps the last names with a second capital in alphabetical order" do
+      expect(names_with_prefix).to eq(names_with_prefix.sort)
+    end
+
+    it "lists each last name with a second capital once" do
+      expect(names_with_prefix).to match_array(names_with_prefix.uniq)
+    end
+
+    it "only lists last names that have a vowel, 'c' or 'h' after 'mac'" do
+      expect(names_with_prefix).to all(match(%r{\Amac[aeiouch]}))
+    end
+
+    it "keeps the names without a second capital in alphabetical order" do
+      expect(names_without_prefix).to eq(names_without_prefix.sort)
+    end
+
+    it "lists each name without a second capital once" do
+      expect(names_without_prefix).to match_array(names_without_prefix.uniq)
+    end
+
+    it "only lists names without a second capital that would get one otherwise" do
+      expect(names_without_prefix).to all(match(%r{\Amac[bdfglmnpqrstvw]}))
+    end
+
+    it "does not list a name both with and without a second capital" do
+      expect(names_with_prefix & names_without_prefix).to be_empty
+    end
+  end
+
   describe "Listing preferred names" do
     let(:data) { YAML.safe_load_file(SPEC_PATH.join("../lib/nomenclator/data/preferred_names.yml")) }
     let(:common_names) { data.fetch("common") }

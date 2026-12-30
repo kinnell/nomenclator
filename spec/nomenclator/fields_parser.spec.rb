@@ -68,7 +68,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "MARIA", last_name: "DE LA CRUZ" } }
 
       it "keeps them and corrects their capitalization" do
-        expect(name).to have_attributes(first_name: "Maria", middle_name: nil, last_name: "De la Cruz", name_suffix: nil)
+        expect(name).to have_attributes(first_name: "Maria", middle_name: nil, last_name: "De La Cruz", name_suffix: nil)
       end
     end
 
@@ -1067,6 +1067,292 @@ RSpec.describe "Parsing separate fields into a Person Name" do
 
       it "keeps the particle lowercase" do
         expect(name).to have_attributes(first_name: "Ana", last_name: "Garcia-de la Cruz")
+      end
+    end
+  end
+
+  describe "Capitalizing fields with Mac names" do
+    context "with an unlisted :last_name that has a vowel after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACOMB" } }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Macomb")
+      end
+    end
+
+    context "with an unlisted :last_name that has a 'C' after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACCHIAVELLO" } }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Macchiavello")
+      end
+    end
+
+    context "with an unlisted :last_name that has an 'H' after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACHAC" } }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Machac")
+      end
+    end
+
+    context "with a listed :last_name that has a vowel after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACINTYRE" } }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "MacIntyre")
+      end
+    end
+
+    context "with a listed :last_name that has an 'H' after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACHUGH" } }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "MacHugh")
+      end
+    end
+
+    context "with a :last_name that has a 'D' after 'Mac'" do
+      let(:fields) { { first_name: "Ann", last_name: "MACDONALD" } }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "MacDonald")
+      end
+    end
+
+    context "with a 'Mac' name after a hyphen in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "SMITH-MACOMB" } }
+
+      it "capitalizes only the first letter of each piece" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Smith-Macomb")
+      end
+    end
+
+    context "with the same name as the :first_name and the :last_name" do
+      let(:fields) { { first_name: "MACARTHUR", last_name: "MACARTHUR" } }
+
+      it "capitalizes the letter after 'Mac' only in the :last_name" do
+        expect(name).to have_attributes(first_name: "Macarthur", last_name: "MacArthur")
+      end
+    end
+
+    context "with a listed name as the :middle_name" do
+      let(:fields) { { first_name: "ANN", middle_name: "MACARTHUR", last_name: "SMITH" } }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", middle_name: "Macarthur", last_name: "Smith")
+      end
+    end
+
+    context "with a listed name as the :preferred_name" do
+      let(:fields) { { first_name: "ANN", preferred_name: "MACARTHUR", last_name: "SMITH" } }
+
+      it "capitalizes only the first letter" do
+        expect(name).to have_attributes(first_name: "Ann", preferred_name: "Macarthur", last_name: "Smith")
+      end
+    end
+  end
+
+  describe "Capitalizing fields with particles" do
+    context "with 'VAN DER' in the :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "VAN DER BERG" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Van Der Berg")
+      end
+    end
+
+    context "with 'VAN DE' in the :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "VAN DE BERG" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Van De Berg")
+      end
+    end
+
+    context "with a lowercase :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "de la cruz" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with a sentence-case :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "De la cruz" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with particles after a hyphen in the :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "GARCIA-DE LA CRUZ" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Garcia-De La Cruz")
+      end
+    end
+
+    context "with particles after another word in the :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "GARCIA DE LA CRUZ" } }
+
+      it "makes both lowercase" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "Garcia de la Cruz")
+      end
+    end
+
+    context "with only the first particle of the :last_name capitalized" do
+      let(:fields) { { first_name: "Maria", last_name: "De la Cruz" } }
+
+      it "keeps the particles as written" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De la Cruz")
+      end
+    end
+
+    context "with lowercase particles in a mixed-case :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "de la Cruz" } }
+
+      it "keeps the particles as written" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "de la Cruz")
+      end
+    end
+
+    context "with all-caps particles in a mixed-case :last_name" do
+      let(:fields) { { first_name: "Maria", last_name: "DE LA Cruz" } }
+
+      it "capitalizes both particles" do
+        expect(name).to have_attributes(first_name: "Maria", last_name: "De La Cruz")
+      end
+    end
+
+    context "with a particle in the :first_name" do
+      let(:fields) { { first_name: "MARIA DEL CARMEN", last_name: "SMITH" } }
+
+      it "makes the particle lowercase" do
+        expect(name).to have_attributes(first_name: "Maria", middle_name: "del Carmen", last_name: "Smith")
+      end
+    end
+  end
+
+  describe "Repairing stray capitals in fields" do
+    context "with two capitals at the start of the :first_name" do
+      let(:fields) { { first_name: "JOhn", last_name: "Smith" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with a capital at the end of the :first_name" do
+      let(:fields) { { first_name: "JohN", last_name: "Smith" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with only the first letter of the :first_name in lowercase" do
+      let(:fields) { { first_name: "jOHN", last_name: "Smith" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with two capitals at the start of the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "HIll" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Hill")
+      end
+    end
+
+    context "with only the last letter of the :last_name in lowercase" do
+      let(:fields) { { first_name: "Ann", last_name: "SMITh" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Smith")
+      end
+    end
+
+    context "with capitals after 'Mc' in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "McDONALD" } }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "McDonald")
+      end
+    end
+
+    context "with 'MC' at the start of a mixed-case :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "MCCoy" } }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "McCoy")
+      end
+    end
+
+    context "with two capitals after an apostrophe in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "O'BRien" } }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "O'Brien")
+      end
+    end
+
+    context "with an all-caps piece in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "SMITH-Jones" } }
+
+      it "uses title case for the first piece" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "Smith-Jones")
+      end
+    end
+
+    context "with stray capitals in the :middle_name" do
+      let(:fields) { { first_name: "Ann", middle_name: "ELizabeth", last_name: "Smith" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "Ann", middle_name: "Elizabeth", last_name: "Smith")
+      end
+    end
+
+    context "with stray capitals in the :preferred_name" do
+      let(:fields) { { first_name: "William", preferred_name: "BIlly", last_name: "Smith" } }
+
+      it "uses title case" do
+        expect(name).to have_attributes(first_name: "William", preferred_name: "Billy", last_name: "Smith")
+      end
+    end
+
+    context "with a missing apostrophe in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "OBrien" } }
+
+      it "keeps the capitals" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "OBrien")
+      end
+    end
+
+    context "with a missing apostrophe in the :first_name" do
+      let(:fields) { { first_name: "DJuan", last_name: "Smith" } }
+
+      it "keeps the capitals" do
+        expect(name).to have_attributes(first_name: "DJuan", last_name: "Smith")
+      end
+    end
+
+    context "with a suffix joined to the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "SmithJR" } }
+
+      it "keeps the capitals" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "SmithJR")
+      end
+    end
+
+    context "with a two-letter abbreviation in the :last_name" do
+      let(:fields) { { first_name: "Ann", last_name: "BH-Maryville" } }
+
+      it "keeps the capitals" do
+        expect(name).to have_attributes(first_name: "Ann", last_name: "BH-Maryville")
       end
     end
   end

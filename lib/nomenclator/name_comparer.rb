@@ -67,40 +67,6 @@ module Nomenclator
       unmatchable_issues.sort
     end
 
-    def unjoined_names
-      @unjoined_names ||= @person_names.map { |person_name| ComparableName.new(person_name) }
-    end
-
-    def comparable_names
-      @comparable_names ||= begin
-        name1, name2 = unjoined_names
-        joined_name1 = name1.join_first_name_words_like(name2)
-        joined_name2 = name2.join_first_name_words_like(name1)
-
-        [joined_name1, joined_name2]
-      end
-    end
-
-    def all_comparisons
-      @all_comparisons ||= begin
-        title_comparison = PartComparer.compare_titles(*comparable_names)
-        [*part_comparisons.values, title_comparison].compact
-      end
-    end
-
-    def part_comparisons
-      @part_comparisons ||= begin
-        name1, name2 = comparable_names
-
-        {
-          last_name: PartComparer.compare_last_names(name1, name2),
-          first_name: PartComparer.compare_first_names(name1, name2),
-          middle_name: PartComparer.compare_middle_names(name1, name2),
-          name_suffix: PartComparer.compare_suffixes(name1, name2),
-        }.compact
-      end
-    end
-
     ############################################################################
     ## Score and level
     ############################################################################
@@ -137,8 +103,8 @@ module Nomenclator
     end
 
     def uncertain_spelling_with_another_difference?
-      uncertain_spelling = all_comparisons.any? { |comparison| UNCERTAIN_SPELLING_REASONS.include?(comparison.reason) }
-      return false unless uncertain_spelling
+      uncertain_spelling_included = all_comparisons.any? { |comparison| UNCERTAIN_SPELLING_REASONS.include?(comparison.reason) }
+      return false unless uncertain_spelling_included
 
       difference_count = all_comparisons.count { |comparison| comparison.highest_level == :possible }
       difference_count > 1
@@ -161,6 +127,44 @@ module Nomenclator
       else
         :none
       end
+    end
+
+    ############################################################################
+    ## Compared parts
+    ############################################################################
+
+    def all_comparisons
+      @all_comparisons ||= begin
+        title_comparison = PartComparer.compare_titles(*comparable_names)
+        [*part_comparisons.values, title_comparison].compact
+      end
+    end
+
+    def part_comparisons
+      @part_comparisons ||= begin
+        name1, name2 = comparable_names
+
+        {
+          last_name: PartComparer.compare_last_names(name1, name2),
+          first_name: PartComparer.compare_first_names(name1, name2),
+          middle_name: PartComparer.compare_middle_names(name1, name2),
+          name_suffix: PartComparer.compare_suffixes(name1, name2),
+        }.compact
+      end
+    end
+
+    def comparable_names
+      @comparable_names ||= begin
+        name1, name2 = unjoined_names
+        joined_name1 = name1.join_first_name_words_like(name2)
+        joined_name2 = name2.join_first_name_words_like(name1)
+
+        [joined_name1, joined_name2]
+      end
+    end
+
+    def unjoined_names
+      @unjoined_names ||= @person_names.map { |person_name| ComparableName.new(person_name) }
     end
   end
 

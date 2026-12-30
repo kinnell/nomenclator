@@ -17,6 +17,14 @@ RSpec.describe "Normalizing names and their parts" do
         expect(normalizer.call("J. R.")).to eq("J. R.")
       end
 
+      it "capitalizes only the first letter of a name that takes a second capital as a last name" do
+        expect(normalizer.call("MACARTHUR")).to eq("Macarthur")
+      end
+
+      it "corrects stray capitals" do
+        expect(normalizer.call("JOhn")).to eq("John")
+      end
+
       it "cleans up whitespace" do
         expect(normalizer.call(" John\u00A0  Paul ")).to eq("John Paul")
       end
@@ -91,6 +99,26 @@ RSpec.describe "Normalizing names and their parts" do
 
       it "keeps particles that are lowercase in mixed-case text" do
         expect(normalizer.call("de la Cruz")).to eq("de la Cruz")
+      end
+
+      it "capitalizes every particle that starts the name" do
+        expect(normalizer.call("DE LA CRUZ")).to eq("De La Cruz")
+      end
+
+      it "capitalizes the letter after 'Mac' in a listed name" do
+        expect(normalizer.call("MACARTHUR")).to eq("MacArthur")
+      end
+
+      it "capitalizes only the first letter of an unlisted name that starts with 'Mac'" do
+        expect(normalizer.call("MACOMB")).to eq("Macomb")
+      end
+
+      it "corrects stray capitals" do
+        expect(normalizer.call("McDONALD")).to eq("McDonald")
+      end
+
+      it "keeps the particles and stray capitals of an organization" do
+        expect(normalizer.call("DE LA JOhn LLC")).to eq("DE LA JOhn LLC")
       end
 
       it "leaves a suffix in place" do
@@ -173,6 +201,12 @@ RSpec.describe "Normalizing names and their parts" do
     context "with a list part" do
       it "raises an ArgumentError exception" do
         expect { Nomenclator.normalizer_for(:titles) }.to raise_error(ArgumentError, "Unknown name part: :titles")
+      end
+    end
+
+    context "with an alias of a list part" do
+      it "raises an ArgumentError exception with the alias" do
+        expect { Nomenclator.normalizer_for(:title_suffix) }.to raise_error(ArgumentError, "Unknown name part: :title_suffix")
       end
     end
 

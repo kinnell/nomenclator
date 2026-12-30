@@ -28,6 +28,24 @@ RSpec.describe "Comparing two Person Names" do
       end
     end
 
+    context "when one name has stray capitals" do
+      let(:input1) { "JOhn McDONALD" }
+      let(:input2) { "John McDonald" }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, reasons: [])
+      end
+    end
+
+    context "when the particles have different capitals" do
+      let(:input1) { "MARIA DE LA CRUZ" }
+      let(:input2) { "Maria de la Cruz" }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, reasons: [])
+      end
+    end
+
     context "when an apostrophe is missing" do
       let(:input1) { "Ann O'Brien" }
       let(:input2) { "Ann OBrien" }
@@ -210,6 +228,15 @@ RSpec.describe "Comparing two Person Names" do
     context "with 'J.O.' and 'Jo'" do
       let(:input1) { "J.O. Smith" }
       let(:input2) { "Jo Smith" }
+
+      it "is 'possible' because of 'first_initial' and 'middle_name_missing'" do
+        expect(comparison).to have_attributes(level: :possible, reasons: %i[first_initial middle_name_missing])
+      end
+    end
+
+    context "with 'T. Ng' and 'Tng'" do
+      let(:input1) { "T. Ng Smith" }
+      let(:input2) { "Tng Smith" }
 
       it "is 'possible' because of 'first_initial' and 'middle_name_missing'" do
         expect(comparison).to have_attributes(level: :possible, reasons: %i[first_initial middle_name_missing])

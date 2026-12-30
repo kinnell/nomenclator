@@ -113,16 +113,50 @@ Nomenclator.capitalize("MARY ANN", as: :first_name)    # => "Mary Ann"
 Nomenclator.capitalize("TJ", as: :first_name)          # => "TJ"
 Nomenclator.capitalize("NG", as: :last_name)           # => "Ng"
 Nomenclator.capitalize("Smith-mcdonald", as: :last)    # => "Smith-McDonald"
+Nomenclator.capitalize("JR", as: :name_suffix)         # => "Jr"
 ```
 
-- `as` is `:full_name`, `:first_name`, `:middle_name`, `:last_name` or an [alias](#parsing) of the last three. The default is `:full_name`. Anything else raises an `ArgumentError`.
+Each part that `as` accepts also has a class with the same `capitalize`:
+
+```ruby
+Nomenclator::FirstName.capitalize("KINNELL")           # => "Kinnell"
+Nomenclator::LastName.capitalize("MACARTHUR")          # => "MacArthur"
+```
+
+The classes are `FullName`, `FirstName`, `PreferredName`, `MiddleName`, `LastName` and `NameSuffix`.
+
+- `as` is `:full_name`, `:first_name`, `:preferred_name`, `:middle_name`, `:last_name`, `:name_suffix` or one of their [aliases](#parsing). The default is `:full_name`. Anything else raises an `ArgumentError`.
 - Only the case of letters changes. Spaces, punctuation, digits, accents and typographic apostrophes stay as they are. Text with invalid bytes is repaired first, as `parse` does.
 - `nil` returns `nil`.
-- Mixed-case words are kept as written, such as "DeShawn", "LaRue" and "Macdonald". The exceptions are a lowercase letter after "Mc", "O'" or "D'" and a lowercase word after a hyphen, so "Mcdonald" becomes "McDonald" and "Anne-marie" becomes "Anne-Marie". A lowercase particle after a hyphen is kept, as in "Garcia-de la Cruz". `parse` and `parse_fields` follow these rules too.
-- When the text is in a single case, a particle that starts a last name is capitalized, as in "Van Dyke" and "De la Cruz". `parse` and `parse_fields` do the same.
+- With `as: :name_suffix`, a suffix that is not recognized is kept as written, so "JR., ESQ" becomes "Jr., ESQ". Lowercase initials with periods are the exception, so "j.d." becomes "J.D."
+- Mixed-case words are kept as written, such as "DeShawn", "LaRue" and "Macdonald". The exceptions are a lowercase letter after "Mc", "O'" or "D'", a lowercase word after a hyphen and [stray capitals](#stray-capitals), so "Mcdonald" becomes "McDonald", "Anne-marie" becomes "Anne-Marie" and "JOhn" becomes "John". A lowercase particle after a hyphen is kept, as in "Garcia-de la Cruz".
+- Every particle that starts a last name is capitalized when the text is in a single case or in sentence case, so "VAN DYKE" becomes "Van Dyke", and "DE LA CRUZ" and "De la cruz" become "De La Cruz". The same goes for the particles that start the second half of a hyphenated last name, as in "Garcia-De La Cruz". Particles after another name word are lowercase, as in "Garcia de la Cruz" and "Maria del Carmen".
+- In any other mixed-case text, particles are kept as written, as in "de la Cruz" and "De la Cruz". All-caps ones are corrected, so "DE LA Cruz" becomes "De La Cruz" and "Garcia-DE LA Cruz" becomes "Garcia-De La Cruz".
+- When the text is in a single case or its [stray capitals](#stray-capitals) are corrected, a name that starts with "Mac" gets a second capital only if it usually has one, such as "MacDonald" and "MacGregor", but not "Macias" or "Mackenzie". When the next letter is a vowel, "C" or "H", only well-known last names get it, so "MACARTHUR" becomes "MacArthur" as a last name and "Macarthur" as a first name, and "MACOMB" becomes "Macomb". The names of organizations follow the same rule, so "MACHINE SHOP LLC" becomes "Machine Shop LLC". Names with "J", "K", "X", "Y" or "Z" next never get it.
 - In a full name, "and" between two titles is lowercase, so "MR AND MRS SMITH" becomes "Mr and Mrs Smith".
 
-A full name is read with `parse` to find its parts, so pass `as` when you know the part. Without it, one word is read as a last name, and "TJ" becomes "Tj". Credentials keep their usual capitalization only in a full name, so "SMITH MD" becomes "Smith Md" as a last name. "LLC", "LLP" and "PLLC" are always uppercase, but other words in an organization name follow the rules for person names, so "UNIVERSITY OF UTAH" becomes "University Of Utah".
+`normalize`, `parse` and `parse_fields` follow these rules too.
+
+A full name is read with `parse` to find its parts, so pass `as` when you know the part. Without it, one word is read as a last name, and "TJ" becomes "Tj". Credentials keep their usual capitalization only in a full name, so "SMITH MD" becomes "Smith Md" as a last name. "LLC", "LLP" and "PLLC" are always uppercase, but other words in an organization name are capitalized one by one, so "UNIVERSITY OF UTAH" becomes "University Of Utah". An organization name keeps its stray capitals and only the first of its particles is capitalized, as in "De la Cruz Foundation".
+
+#### Stray capitals
+
+Capitals that look like typing mistakes are corrected in each word, and in each piece of a hyphenated word:
+
+| Capitals                                                                                             | Example             | Becomes             |
+| ---------------------------------------------------------------------------------------------------- | ------------------- | ------------------- |
+| Two or more after "Mc", "O'" or "D'", or "MC" at the start of a mixed-case word                      | "McDONALD", "MCCoy" | "McDonald", "McCoy" |
+| An all-caps piece of three or more letters, except Roman numerals, "LLC", "LLP" and "PLLC"           | "SMITH-Jones"       | "Smith-Jones"       |
+| An all-caps particle, except ones that are also names, such as "AL"                                  | "De-LA Cruz"        | "De-La Cruz"        |
+| Two or more at the start, or any at the end, of a known first name                                   | "WIlliam", "JohN"   | "William", "John"   |
+| Two at the start that are the same letter                                                            | "LLoyd"             | "Lloyd"             |
+| Two at the start that are a consonant other than "D" and a vowel, in a word of at least four letters | "HIll"              | "Hill"              |
+| Three or more at the start, when they outnumber the lowercase letters                                | "SMIth"             | "Smith"             |
+| Every letter except the first                                                                        | "jOHN"              | "John"              |
+
+Known first names are the ones in `preferred_names.yml`, `spelling_variants.yml` and `complete_first_names.yml`, and any added with `add_preferred_names` or `replace_preferred_names`.
+
+Capitals that could be deliberate are kept, such as "OBrien", "DAngelo", "DJuan", "TJay", "KLee", "JTSmith", "SmithJR", "McDOnaldJR", "RandyP" and "IIIrd". Some mistakes look the same and are kept too, such as "SMith" and "SChumacher".
 
 ### Normalization
 
@@ -135,13 +169,21 @@ Nomenclator.normalize("JR", as: :name_suffix)        # => "Jr."
 Nomenclator.normalize("", as: :first_name)           # => nil
 ```
 
+The same classes have `normalize` too:
+
+```ruby
+Nomenclator::FirstName.normalize("KINNELL")          # => "Kinnell"
+Nomenclator::LastName.normalize("O’BRIEN")           # => "O'Brien"
+Nomenclator::NameSuffix.normalize("JR")              # => "Jr."
+```
+
 | Method       | Returns                         | Changes                                                                                        |
 | ------------ | ------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `capitalize` | Text                            | Only the case of letters                                                                       |
 | `normalize`  | Text, or `nil` when it is empty | Case, whitespace, Unicode, punctuation, and the form of a suffix with `as: :name_suffix`       |
 | `parse`      | A `PersonName`                  | Splits the name into parts                                                                     |
 
-- `as` is `:full_name`, `:first_name`, `:preferred_name`, `:middle_name`, `:last_name`, `:name_suffix` or an [alias](#parsing). The default is `:full_name`. Anything else raises an `ArgumentError`.
+- `as` is `:full_name`, `:first_name`, `:preferred_name`, `:middle_name`, `:last_name`, `:name_suffix` or one of their [aliases](#parsing). The default is `:full_name`. Anything else raises an `ArgumentError`.
 - The order of a full name stays as it is, and so do its commas, periods and parentheses. For "John A. Smith Jr.", use `Nomenclator.parse("SMITH,JOHN A JR").full_name`.
 - The capitalization follows the rules of `capitalize`, except that an organization name keeps its own.
 - Quotes and dashes become plain ones, and the [punctuation that is never part of a name](#parsing) becomes a space, so "JOHN [BOB] SMITH" becomes "John Bob Smith".

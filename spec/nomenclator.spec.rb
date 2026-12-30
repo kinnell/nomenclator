@@ -80,6 +80,14 @@ RSpec.describe Nomenclator do
       end
     end
 
+    context "with :first_name in :as" do
+      let(:output) { described_class.normalize("KINNELL", as: :first_name) }
+
+      it "uses the rules for a first name" do
+        expect(output).to eq("Kinnell")
+      end
+    end
+
     context "with an alias in :as" do
       let(:output) { described_class.normalize("O’BRIEN", as: :last) }
 
@@ -111,6 +119,14 @@ RSpec.describe Nomenclator do
         expect { output }.to raise_error(ArgumentError, "Unknown name part: :maiden_name")
       end
     end
+
+    context "with an alias of a part that cannot be normalized" do
+      let(:output) { described_class.normalize("MD", as: :title_suffix) }
+
+      it "raises an ArgumentError exception with the alias" do
+        expect { output }.to raise_error(ArgumentError, "Unknown name part: :title_suffix")
+      end
+    end
   end
 
   describe ".parse!" do
@@ -129,6 +145,10 @@ RSpec.describe Nomenclator do
 
       it "raises a Nomenclator::InvalidNameError exception with the 'blank_name' issue" do
         expect { output }.to raise_error(Nomenclator::InvalidNameError, "Name is invalid: blank_name")
+      end
+
+      it "gives the exception the issues" do
+        expect { output }.to raise_error(having_attributes(issues: [:blank_name]))
       end
     end
 
@@ -212,7 +232,7 @@ RSpec.describe Nomenclator do
 
   describe ".constants" do
     it "only includes the public API" do
-      expect(described_class.constants).to contain_exactly(:Comparison, :Configuration, :Error, :InvalidNameError, :Model, :PersonName, :VERSION)
+      expect(described_class.constants).to contain_exactly(:Comparison, :Configuration, :Error, :FirstName, :FullName, :InvalidNameError, :LastName, :MiddleName, :Model, :NameSuffix, :PersonName, :PreferredName, :VERSION)
     end
   end
 end

@@ -1125,6 +1125,15 @@ RSpec.describe Nomenclator::PersonName do
   end
 
   describe "#match?" do
+    context "with text" do
+      let(:name) { Nomenclator.parse("Bob Jones") }
+      let(:output) { name.match?("Robert Jones") }
+
+      it "raises an ArgumentError exception without the text" do
+        expect { output }.to raise_error(ArgumentError, "Expected a PersonName, got: String")
+      end
+    end
+
     context "with an exact match" do
       let(:name) { Nomenclator.parse("John Smith") }
       let(:other_name) { Nomenclator.parse("SMITH, JOHN") }
@@ -1340,6 +1349,15 @@ RSpec.describe Nomenclator::PersonName do
     context "when case, accents, punctuation and order differ" do
       let(:input1) { "O'Brien, JOSÉ" }
       let(:input2) { "Jose OBrien" }
+
+      it "is the same" do
+        expect(name1.match_key).to eq(name2.match_key)
+      end
+    end
+
+    context "when only one name has stray capitals" do
+      let(:input1) { "JOhn McDONALD" }
+      let(:input2) { "John McDonald" }
 
       it "is the same" do
         expect(name1.match_key).to eq(name2.match_key)

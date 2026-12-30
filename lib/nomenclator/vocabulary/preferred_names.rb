@@ -51,13 +51,7 @@ module Nomenclator
         end
 
         def configured_name?(first_name)
-          return true if formal_names_for(first_name).any? || added_formal_names_for(first_name).any?
-
-          formal_name_indexes = [Settings.current.formal_names_by_preferred_name, Settings.current.added_formal_names_by_preferred_name]
-
-          formal_name_indexes.any? do |formal_names_by_preferred_name|
-            formal_names_by_preferred_name.each_value.any? { |formal_names| formal_names.include?(first_name) }
-          end
+          formal_names_for(first_name).any? || added_formal_names_for(first_name).any? || Settings.current.formal_names.include?(first_name)
         end
 
         private

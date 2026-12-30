@@ -50,7 +50,7 @@ module Nomenclator
         return nil if longer_words.empty?
         return AGREEMENT if shorter_words == longer_words
         return MIDDLE_NAME_MISSING if shorter_words.empty?
-        return compare_unmatched_middle_names(shorter_words, longer_words) unless words_in_order?(shorter_words, longer_words)
+        return compare_unmatched_middle_names(shorter_words, longer_words) unless ordered_words_included?(shorter_words, longer_words)
 
         shorter_words.size == longer_words.size ? MIDDLE_INITIAL : MIDDLE_NAME_PARTLY_MISSING
       end
@@ -64,7 +64,7 @@ module Nomenclator
         return PARTIAL_LAST_NAME if unmatched_words.empty?
 
         if Truncation.truncated_last_name?(fewer_words, more_words)
-          build_truncated_part(fewer_words.last, more_words.last, reason: :truncated_last_name)
+          build_truncated_comparison(fewer_words.last, more_words.last, reason: :truncated_last_name)
         else
           compare_last_name_spellings(fewer_words, more_words)
         end
@@ -85,11 +85,6 @@ module Nomenclator
 
       private
 
-      def build_truncated_part(word1, word2, reason:)
-        similarity = calculate_similarity(word1, word2)
-        PartComparison.new(score: similarity.round(SIMILARITY_PRECISION), reason: reason, highest_level: :possible)
-      end
-
       def compare_last_name_spellings(words1, words2)
         return LAST_NAME_CONFLICT unless words1.size == words2.size
 
@@ -102,11 +97,6 @@ module Nomenclator
         return LAST_NAME_CONFLICT if lowest_similarity < MINIMUM_SIMILARITY
 
         PartComparison.new(score: lowest_similarity.round(SIMILARITY_PRECISION), reason: :similar_last_name, highest_level: :possible)
-      end
-
-      def calculate_similarity(word1, word2)
-        first_word, second_word = [word1, word2].sort
-        JaroWinkler.similarity(first_word, second_word)
       end
 
       def select_last_name_words(name1, name2)
@@ -134,21 +124,27 @@ module Nomenclator
 
       def compare_first_and_preferred_names(name1, name2)
         first_names = [name1.first_name, name2.first_name]
-        related_first_names = Vocabulary::PreferredNames.shared_less_common_formal_name?(*first_names)
-        return compare_unrelated_first_names(*first_names) unless related_first_names || same_preferred_name?(name1, name2)
+        first_names_related = Vocabulary::PreferredNames.shared_less_common_formal_name?(*first_names)
+        return compare_unrelated_first_names(*first_names) unless first_names_related || same_preferred_name?(name1, name2)
 
-        same_person_likely = Vocabulary::PreferredNames.unambiguous_pair?(*first_names) || same_related_preferred_name?(name1, name2)
-        same_person_likely ? PREFERRED_NAME : AMBIGUOUS_PREFERRED_NAME
+        same_person_expected = Vocabulary::PreferredNames.unambiguous_pair?(*first_names) || same_related_preferred_name?(name1, name2)
+        same_person_expected ? PREFERRED_NAME : AMBIGUOUS_PREFERRED_NAME
       end
 
       def compare_unrelated_first_names(first_name1, first_name2)
         return FIRST_NAME_CONFLICT unless Truncation.truncated_first_name?([first_name1], [first_name2])
 
-        build_truncated_part(first_name1, first_name2, reason: :truncated_first_name)
+        build_truncated_comparison(first_name1, first_name2, reason: :truncated_first_name)
       end
 
-      def same_preferred_name?(name1, name2)
-        !name1.preferred_name.nil? && name1.preferred_name == name2.preferred_name
+      def build_truncated_comparison(word1, word2, reason:)
+        similarity = calculate_similarity(word1, word2)
+        PartComparison.new(score: similarity.round(SIMILARITY_PRECISION), reason: reason, highest_level: :possible)
+      end
+
+      def calculate_similarity(word1, word2)
+        first_word, second_word = [word1, word2].sort
+        JaroWinkler.similarity(first_word, second_word)
       end
 
       def same_related_preferred_name?(name1, name2)
@@ -160,6 +156,10 @@ module Nomenclator
         end
       end
 
+      def same_preferred_name?(name1, name2)
+        !name1.preferred_name.nil? && name1.preferred_name == name2.preferred_name
+      end
+
       def preferred_name_used_as_first_name?(name1, name2)
         name1.preferred_name == name2.first_name || name1.first_name == name2.preferred_name
       end
@@ -168,7 +168,7 @@ module Nomenclator
         Truncation.truncated_first_name?(words1, words2) ? TRUNCATED_MIDDLE_NAME : MIDDLE_NAME_CONFLICT
       end
 
-      def words_in_order?(shorter_words, longer_words)
+      def ordered_words_included?(shorter_words, longer_words)
         remaining_words = longer_words
 
         shorter_words.all? do |word|

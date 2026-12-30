@@ -15,7 +15,8 @@ require_relative "nomenclator/phrase_index"
 require_relative "nomenclator/settings"
 require_relative "nomenclator/configuration"
 
-require_relative "nomenclator/word_capitalizer"
+require_relative "nomenclator/stray_capitals"
+require_relative "nomenclator/word_capitalizers"
 require_relative "nomenclator/word"
 require_relative "nomenclator/word_sequence"
 require_relative "nomenclator/segment"
@@ -41,38 +42,21 @@ require_relative "nomenclator/column_mapping"
 module Nomenclator
   autoload :Model, File.expand_path("nomenclator/model", __dir__)
 
-  CAPITALIZABLE_PARTS = %i[
-    full_name
-    first_name
-    middle_name
-    last_name
-  ].freeze
-
-  private_constant :CAPITALIZABLE_PARTS
-
   class << self
-    def parse(input)
-      Parser.call(input)
-    end
-
     def parse_fields(fields)
       FieldsParser.call(fields)
     end
 
     def capitalize(text, as: :full_name)
-      part_name = PersonName::PART_ALIASES.fetch(as, as)
-      raise ArgumentError, "Unknown name part: #{as.inspect}" unless CAPITALIZABLE_PARTS.include?(part_name)
-      return nil if text.nil?
-
-      NameCapitalizer.new(text, as: part_name).call
+      Parts.class_for(as).capitalize(text)
     end
 
     def normalize(text, as: :full_name)
-      normalizer_for(as).call(text)
+      Parts.class_for(as).normalize(text)
     end
 
-    def normalizer_for(part)
-      PartNormalizer.new(part: part)
+    def normalizer_for(part_name)
+      PartNormalizer.new(part_class: Parts.class_for(part_name))
     end
 
     def composition_options(overrides = {})
@@ -84,6 +68,10 @@ module Nomenclator
       raise InvalidNameError, person_name.issues if person_name.rejected?
 
       person_name
+    end
+
+    def parse(input)
+      Parser.call(input)
     end
   end
 end

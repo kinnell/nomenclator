@@ -41,7 +41,7 @@ module Nomenclator
     end
 
     def call
-      return build_name(@fields) if organization_name?
+      return build_name(@fields) if organization_name_included?
 
       first_name_field = read_field(:first_name)
       middle_name_field = read_field(:middle_name)
@@ -75,8 +75,8 @@ module Nomenclator
 
     def clear_missing_values(fields)
       fields.to_h do |field_name, value|
-        missing_value = self.class.missing_value?(value, as: field_name)
-        [field_name, missing_value ? nil : value]
+        value_missing = self.class.missing_value?(value, as: field_name)
+        [field_name, value_missing ? nil : value]
       end
     end
 
@@ -84,16 +84,12 @@ module Nomenclator
       PersonName.new({ **@fields, **parts, raw_input: @input })
     end
 
-    def organization_name?
+    def organization_name_included?
       names = @fields.values_at(:first_name, :middle_name, :last_name)
       text = names.map { |name| TextNormalizer.call(name) }.join(" ")
       normalized_text = TextNormalizer.call(text)
 
-      NameText.new(normalized_text).organization_name?
-    end
-
-    def capitalize_preferred_name(preferred_name)
-      Parts::PreferredName.from_text(preferred_name).value
+      NameText.new(normalized_text).organization_name_included?
     end
 
     def find_first_value(*values)
@@ -115,8 +111,8 @@ module Nomenclator
       preferred_name = capitalize_preferred_name(name_text.preferred_name)
       segment = Segment.new(read_words(name_text))
 
-      only_suffixes = FIELD_NAMES_WITH_MOVABLE_SUFFIX.include?(field_name) && segment.only_unmistakable_suffixes?
-      return Field.new(words: [], preferred_name: preferred_name, name_suffix: segment.first.text) if only_suffixes
+      suffix_movable = FIELD_NAMES_WITH_MOVABLE_SUFFIX.include?(field_name) && segment.only_unmistakable_suffixes?
+      return Field.new(words: [], preferred_name: preferred_name, name_suffix: segment.first.text) if suffix_movable
 
       if field_name == :first_name && only_title?(segment)
         title = Vocabulary::Titles.standardize(segment.first.text)
@@ -135,15 +131,15 @@ module Nomenclator
         titles: Parts::Titles.new(title_extractor.words).value,
         words: title_extractor.remaining_segments.flat_map(&:words),
         preferred_name: preferred_name,
-        name_suffix: Parts::Suffix.new(suffix_extractor.words).value,
+        name_suffix: Parts::NameSuffix.new(suffix_extractor.words).value,
         credentials: Parts::Credentials.new(credential_extractor.words).value,
       }
 
       Field.new(**field_parts)
     end
 
-    def read_words(name_text)
-      name_text.segments.flat_map(&:words)
+    def capitalize_preferred_name(preferred_name)
+      Parts::PreferredName.from_text(preferred_name).value
     end
 
     def only_title?(segment)
@@ -175,6 +171,10 @@ module Nomenclator
       credentials = Parts::Credentials.new(credential_words).value
 
       [name_suffix, credentials]
+    end
+
+    def read_words(name_text)
+      name_text.segments.flat_map(&:words)
     end
   end
 

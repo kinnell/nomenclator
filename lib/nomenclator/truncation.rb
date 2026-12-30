@@ -10,15 +10,6 @@ module Nomenclator
 
     MINIMUM_REMAINING_LETTERS_AFTER_ANOTHER_LAST_NAME = 2
 
-    LISTED_NAMES = [
-      DataFile.load("complete_first_names"),
-      Vocabulary::PreferredNames::PREFERRED_NAMES_BY_FORMAL_NAME.to_a,
-      Vocabulary::PreferredNames::LESS_COMMON_PREFERRED_NAMES_BY_FORMAL_NAME.to_a,
-      Vocabulary::SpellingVariants::GROUPS,
-    ].freeze
-
-    COMPLETE_FIRST_NAMES = Set.new(LISTED_NAMES.flatten).freeze
-
     class << self
       def truncated_last_name?(words1, words2)
         return false unless same_words_before_final_word?(words1, words2)
@@ -36,14 +27,10 @@ module Nomenclator
         return false unless same_words_before_final_word?(words1, words2)
 
         shorter_word, longer_word = sort_final_words(words1, words2)
-        truncated_word?(shorter_word, longer_word) && !complete_first_name?(shorter_word)
+        truncated_word?(shorter_word, longer_word) && !Vocabulary::FirstNames.recognized?(shorter_word)
       end
 
       private
-
-      def complete_first_name?(first_name)
-        COMPLETE_FIRST_NAMES.include?(first_name) || Vocabulary::PreferredNames.configured_name?(first_name)
-      end
 
       def same_words_before_final_word?(words1, words2)
         words1.size == words2.size && words1[...-1] == words2[...-1]

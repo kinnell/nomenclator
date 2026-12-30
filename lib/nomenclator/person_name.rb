@@ -95,7 +95,7 @@ module Nomenclator
     end
 
     def middle_initials
-      words = middle_name.to_s.split(SPACE_OR_HYPHEN_REGEXP)
+      words = @middle_name.to_s.split(SPACE_OR_HYPHEN_REGEXP)
       letters = words.filter_map { |word| word[LETTER_REGEXP] }
       return nil if letters.empty?
 
@@ -103,10 +103,10 @@ module Nomenclator
     end
 
     def initials(delimiter: :none)
-      first_and_middle_names = [first_name, middle_name].compact
+      first_and_middle_names = [@first_name, @middle_name].compact
       first_and_middle_name_words = first_and_middle_names.flat_map { |name| name.split(SPACE_OR_HYPHEN_REGEXP) }
 
-      words = [*first_and_middle_name_words, last_name].compact
+      words = [*first_and_middle_name_words, @last_name].compact
       letters = words.filter_map { |word| word[LETTER_REGEXP] }
 
       initials = letters.map do |letter|
@@ -120,130 +120,10 @@ module Nomenclator
     end
 
     def incomplete?
-      [first_name, last_name].any? do |part|
+      [@first_name, @last_name].any? do |part|
         normalized_part = TextNormalizer.normalize_for_comparison(part.to_s)
         !normalized_part.match?(LETTER_REGEXP)
       end
-    end
-
-    ############################################################################
-    ## Validation
-    ############################################################################
-
-    def blank?
-      issues.include?(:blank_name)
-    end
-
-    def valid?
-      !rejected?
-    end
-
-    def rejected?
-      IssueDetector.rejectable?(issues)
-    end
-
-    def review_required?
-      valid? && issues.any?
-    end
-
-    def matchable?
-      !IssueDetector.unmatchable?(issues)
-    end
-
-    def organization_name_included?
-      issues.include?(:organization_name)
-    end
-
-    ############################################################################
-    ## Formats
-    ############################################################################
-
-    def full_name
-      join_parts([
-        first_name,
-        middle_name,
-        last_name,
-        name_suffix,
-      ], separator: " ")
-    end
-
-    alias_method :to_s, :full_name
-
-    def formal_name
-      name_with_titles = join_parts([*titles, full_name], separator: " ")
-
-      join_parts([
-        name_with_titles,
-        *credentials,
-      ], separator: ", ")
-    end
-
-    def preferred_name_and_last_name
-      join_parts([
-        preferred_name || first_name,
-        last_name,
-      ], separator: " ")
-    end
-
-    def first_name_and_last_name
-      join_parts([
-        first_name,
-        last_name,
-      ], separator: " ")
-    end
-
-    def sortable_name
-      first_and_middle_name = join_parts([first_name, middle_name], separator: " ")
-
-      join_parts([
-        last_name,
-        first_and_middle_name,
-        name_suffix,
-      ], separator: ", ")
-    end
-
-    def salutation(style)
-      case style
-      when :formal
-        if titles.any? && last_name
-          join_parts([*titles, last_name], separator: " ")
-        else
-          full_name
-        end
-      when :informal
-        preferred_name || first_name || full_name
-      else
-        raise ArgumentError, "Unknown salutation style: #{style.inspect}"
-      end
-    end
-
-    def format_as(template, fallback_values = {})
-      fallback_values = PartAliases.resolve(fallback_values)
-
-      values = build_template_values.merge(fallback_values) do |_name, value, fallback_value|
-        value || fallback_value
-      end
-
-      values_by_alias = PART_ALIASES.transform_values { |part_name| values[part_name] }
-
-      format(template, values_by_alias.merge(values))
-    end
-
-    def to_ascii
-      ascii_parts = to_h.transform_values { |value| convert_to_ascii(value) }
-      self.class.new({ **ascii_parts, raw_input: raw_input })
-    end
-
-    def to_h
-      PART_NAMES.to_h { |part_name| [part_name, public_send(part_name)] }
-    end
-
-    def as_json(*)
-      to_h.transform_keys(&:to_s)
-    end
-
-    def inspect
-      "#<PersonName [FILTERED]>"
     end
 
     ############################################################################
@@ -263,8 +143,8 @@ module Nomenclator
     def match_key
       return nil unless matchable?
 
-      first_word_of_first_name = first_name.split.first
-      normalized_last_name = TextNormalizer.normalize_for_comparison(last_name)
+      first_word_of_first_name = @first_name.split.first
+      normalized_last_name = TextNormalizer.normalize_for_comparison(@last_name)
       normalized_first_name = TextNormalizer.normalize_for_comparison(first_word_of_first_name)
 
       "#{normalized_last_name} #{normalized_first_name}"
@@ -284,6 +164,126 @@ module Nomenclator
       [self.class, to_h].hash
     end
 
+    ############################################################################
+    ## Validation
+    ############################################################################
+
+    def blank?
+      @issues.include?(:blank_name)
+    end
+
+    def review_required?
+      valid? && @issues.any?
+    end
+
+    def valid?
+      !rejected?
+    end
+
+    def rejected?
+      IssueDetector.rejectable?(@issues)
+    end
+
+    def matchable?
+      !IssueDetector.unmatchable?(@issues)
+    end
+
+    def organization_name_included?
+      @issues.include?(:organization_name)
+    end
+
+    ############################################################################
+    ## Formats
+    ############################################################################
+
+    def formal_name
+      name_with_titles = join_parts([*@titles, full_name], separator: " ")
+
+      join_parts([
+        name_with_titles,
+        *@credentials,
+      ], separator: ", ")
+    end
+
+    def preferred_name_and_last_name
+      join_parts([
+        @preferred_name || @first_name,
+        @last_name,
+      ], separator: " ")
+    end
+
+    def first_name_and_last_name
+      join_parts([
+        @first_name,
+        @last_name,
+      ], separator: " ")
+    end
+
+    def sortable_name
+      first_and_middle_name = join_parts([@first_name, @middle_name], separator: " ")
+
+      join_parts([
+        @last_name,
+        first_and_middle_name,
+        @name_suffix,
+      ], separator: ", ")
+    end
+
+    def salutation(style)
+      case style
+      when :formal
+        if @titles.any? && @last_name
+          join_parts([*@titles, @last_name], separator: " ")
+        else
+          full_name
+        end
+      when :informal
+        @preferred_name || @first_name || full_name
+      else
+        raise ArgumentError, "Unknown salutation style: #{style.inspect}"
+      end
+    end
+
+    def full_name
+      join_parts([
+        @first_name,
+        @middle_name,
+        @last_name,
+        @name_suffix,
+      ], separator: " ")
+    end
+
+    alias_method :to_s, :full_name
+
+    def format_as(template, fallback_values = {})
+      fallback_values = PartAliases.resolve(fallback_values)
+
+      values = build_template_values.merge(fallback_values) do |_name, value, fallback_value|
+        value || fallback_value
+      end
+
+      values_by_alias = PART_ALIASES.transform_values { |part_name| values[part_name] }
+
+      format(template, values_by_alias.merge(values))
+    end
+
+    def to_ascii
+      ascii_parts = to_h.transform_values { |value| convert_to_ascii(value) }
+      self.class.new({ **ascii_parts, raw_input: @raw_input })
+    end
+
+    def as_json(*)
+      to_h.transform_keys(&:to_s)
+    end
+
+    def to_h
+      PART_NAMES.to_h { |part_name| [part_name, public_send(part_name)] }
+    end
+
+    def inspect
+      "#<PersonName [FILTERED]>"
+    end
+
     private
 
     def validate_person_name!(other)
@@ -299,8 +299,8 @@ module Nomenclator
 
     def build_template_values
       values = to_h
-      values[:titles] = titles.any? ? titles.join(" ") : nil
-      values[:credentials] = credentials.any? ? credentials.join(", ") : nil
+      values[:titles] = @titles.any? ? @titles.join(" ") : nil
+      values[:credentials] = @credentials.any? ? @credentials.join(", ") : nil
 
       values
     end
@@ -342,11 +342,6 @@ module Nomenclator
       end
     end
 
-    def normalize_text(value)
-      text = TextNormalizer.call(value)
-      text.freeze unless text.empty?
-    end
-
     def normalize_suffix(value)
       text = normalize_text(value)
       Vocabulary::Suffixes.standardize(text) if text
@@ -354,6 +349,11 @@ module Nomenclator
 
     def normalize_text_list(values)
       Array(values).filter_map { |value| normalize_text(value) }.freeze
+    end
+
+    def normalize_text(value)
+      text = TextNormalizer.call(value)
+      text.freeze unless text.empty?
     end
   end
 end

@@ -20,7 +20,7 @@ module Nomenclator
       end
 
       def suffix_after_last_name?(word, segment:)
-        return false unless segment.last?(word) && word.single_case?
+        return false unless segment.last?(word) && word.single_cased?
 
         if first_segment?(segment)
           enough_words_before?(word, segment: segment) && !segment.word_before(word).single_initial?

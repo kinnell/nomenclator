@@ -699,6 +699,14 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
         expect(output).to eq("Maria (Del) Smith (Wife)")
       end
     end
+
+    context "with a trust in parentheses that has a vowel after 'Mac'" do
+      let(:text) { "John Smith (MACOMB TRUST)" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("John Smith (Macomb Trust)")
+      end
+    end
   end
 
   ##############################################################################
@@ -1071,16 +1079,176 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
     context "with two particles" do
       let(:text) { "DE LA CRUZ" }
 
-      it "capitalizes only the first one" do
-        expect(output).to eq("De la Cruz")
+      it "capitalizes both" do
+        expect(output).to eq("De La Cruz")
       end
     end
 
     context "with two particles in a lowercase last name" do
       let(:text) { "de la cruz" }
 
-      it "capitalizes only the first one" do
+      it "capitalizes both" do
+        expect(output).to eq("De La Cruz")
+      end
+    end
+
+    context "with 'DE LOS'" do
+      let(:text) { "DE LOS SANTOS" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De Los Santos")
+      end
+    end
+
+    context "with 'VAN DER'" do
+      let(:text) { "VAN DER BERG" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Van Der Berg")
+      end
+    end
+
+    context "with 'VAN DE'" do
+      let(:text) { "VAN DE BERG" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Van De Berg")
+      end
+    end
+
+    context "with two particles joined by a hyphen" do
+      let(:text) { "DE-LA CRUZ" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De-La Cruz")
+      end
+    end
+
+    context "with only particles" do
+      let(:text) { "DE LA" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De La")
+      end
+    end
+
+    context "with two particles after a hyphen" do
+      let(:text) { "GARCIA-DE LA CRUZ" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Garcia-De La Cruz")
+      end
+    end
+
+    context "with two particles after the first name word" do
+      let(:text) { "GARCIA DE LA CRUZ" }
+
+      it "makes both lowercase" do
+        expect(output).to eq("Garcia de la Cruz")
+      end
+    end
+
+    context "with particles in both last names" do
+      let(:text) { "DE LA CRUZ Y DE LA ROSA" }
+
+      it "capitalizes only the ones that start the last name" do
+        expect(output).to eq("De La Cruz y de la Rosa")
+      end
+    end
+
+    context "with two last names joined by 'Y'" do
+      let(:text) { "LOPEZ Y LOPEZ" }
+
+      it "makes the 'y' lowercase" do
+        expect(output).to eq("Lopez y Lopez")
+      end
+    end
+
+    context "with two particles in sentence case" do
+      let(:text) { "De la cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De La Cruz")
+      end
+    end
+
+    context "with two particles after a hyphen in sentence case" do
+      let(:text) { "Garcia-de la cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Garcia-De La Cruz")
+      end
+    end
+
+    context "with particles joined by hyphens in sentence case" do
+      let(:text) { "Garcia-de-la cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Garcia-De-La Cruz")
+      end
+    end
+
+    context "with two particles after the first name word in sentence case" do
+      let(:text) { "Garcia de la cruz" }
+
+      it "keeps both lowercase" do
+        expect(output).to eq("Garcia de la Cruz")
+      end
+    end
+
+    context "with only the first particle capitalized" do
+      let(:text) { "De la Cruz" }
+
+      it "returns it unchanged" do
         expect(output).to eq("De la Cruz")
+      end
+    end
+
+    context "with two lowercase particles in a mixed-case last name" do
+      let(:text) { "de la Cruz" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("de la Cruz")
+      end
+    end
+
+    context "with two lowercase particles after a hyphen in a mixed-case last name" do
+      let(:text) { "Garcia-de la Cruz" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("Garcia-de la Cruz")
+      end
+    end
+
+    context "with all-caps particles in a mixed-case last name" do
+      let(:text) { "DE LA Cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De La Cruz")
+      end
+    end
+
+    context "with an all-caps particle after a title-cased particle and a hyphen" do
+      let(:text) { "De-LA Cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De-La Cruz")
+      end
+    end
+
+    context "with all-caps particles after a hyphen in a mixed-case last name" do
+      let(:text) { "Garcia-DE LA Cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Garcia-De La Cruz")
+      end
+    end
+
+    context "with all-caps particles after the first word of a mixed-case last name" do
+      let(:text) { "Garcia DE LA Cruz" }
+
+      it "makes both lowercase" do
+        expect(output).to eq("Garcia de la Cruz")
       end
     end
 
@@ -1105,6 +1273,198 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
 
       it "makes the particle lowercase" do
         expect(output).to eq("Maria d\u200Be la Cruz")
+      end
+    end
+
+    context "with sentence case in parentheses" do
+      let(:text) { "(De la cruz)" }
+
+      it "capitalizes every particle that starts the name" do
+        expect(output).to eq("(De La Cruz)")
+      end
+    end
+
+    context "with a second capital in the first word of a hyphenated name" do
+      let(:text) { "Garcia-De la cruz" }
+
+      it "keeps the particles as written" do
+        expect(output).to eq("Garcia-De la Cruz")
+      end
+    end
+
+    context "with a title-cased particle after another name" do
+      let(:text) { "Garcia De Leon" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("Garcia De Leon")
+      end
+    end
+
+    context "with 'ST' after another name" do
+      let(:text) { "GARCIA ST JOHN" }
+
+      it "capitalizes the 'St'" do
+        expect(output).to eq("Garcia St John")
+      end
+    end
+
+    context "with a hyphenated particle after another name" do
+      let(:text) { "LOPEZ GARCIA-DE LA CRUZ" }
+
+      it "capitalizes the particles that start the second half" do
+        expect(output).to eq("Lopez Garcia-De La Cruz")
+      end
+    end
+
+    context "with a particle between hyphens in sentence case" do
+      let(:text) { "Garcia-de-leon cruz" }
+
+      it "capitalizes every piece" do
+        expect(output).to eq("Garcia-De-Leon Cruz")
+      end
+    end
+
+    context "with 'y' between hyphens in sentence case" do
+      let(:text) { "Garcia-y-lopez cruz" }
+
+      it "keeps the 'y' lowercase" do
+        expect(output).to eq("Garcia-y-Lopez Cruz")
+      end
+    end
+
+    context "with 'e' between hyphens in sentence case" do
+      let(:text) { "Costa-e-silva souza" }
+
+      it "keeps the 'e' lowercase" do
+        expect(output).to eq("Costa-e-Silva Souza")
+      end
+    end
+
+    context "with 'y' after a hyphen in sentence case" do
+      let(:text) { "Garcia-y lopez" }
+
+      it "keeps the 'y' lowercase" do
+        expect(output).to eq("Garcia-y Lopez")
+      end
+    end
+
+    context "with a name that starts with 'y' after a hyphen in sentence case" do
+      let(:text) { "Garcia-yanez cruz" }
+
+      it "capitalizes it" do
+        expect(output).to eq("Garcia-Yanez Cruz")
+      end
+    end
+
+    context "with a longer particle after a hyphen in mixed case" do
+      let(:text) { "Garcia-del Rosario" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("Garcia-del Rosario")
+      end
+    end
+  end
+
+  describe "Capitalizing particles in the last names of full names" do
+    let(:output) { Nomenclator.capitalize(text) }
+
+    context "with all-caps particles after a hyphen in mixed case" do
+      let(:text) { "Maria Garcia-DE LA Cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Maria Garcia-De La Cruz")
+      end
+    end
+
+    context "with two particles in capitals" do
+      let(:text) { "MARIA DE LOS SANTOS" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Maria De Los Santos")
+      end
+    end
+
+    context "with two particles in sentence case" do
+      let(:text) { "Maria de la cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Maria De La Cruz")
+      end
+    end
+
+    context "with only the last name in capitals" do
+      let(:text) { "DE LA CRUZ, Maria" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De La Cruz, Maria")
+      end
+    end
+
+    context "with only a last name of three words in capitals" do
+      let(:text) { "GARCIA DE LA CRUZ, Maria" }
+
+      it "makes both particles lowercase" do
+        expect(output).to eq("Garcia de la Cruz, Maria")
+      end
+    end
+
+    context "with a sentence-case last name before the first name" do
+      let(:text) { "De la cruz, Maria" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("De La Cruz, Maria")
+      end
+    end
+
+    context "with a last name that ends with a particle" do
+      let(:text) { "Garcia-de, maria" }
+
+      it "keeps the particle lowercase" do
+        expect(output).to eq("Garcia-de, Maria")
+      end
+    end
+
+    context "with only the particles in capitals" do
+      let(:text) { "Maria DE LA Cruz" }
+
+      it "capitalizes both particles" do
+        expect(output).to eq("Maria De La Cruz")
+      end
+    end
+
+    context "with a symbol before sentence case" do
+      let(:text) { "*Maria de la cruz" }
+
+      it "capitalizes every particle that starts the last name" do
+        expect(output).to eq("*Maria De La Cruz")
+      end
+    end
+
+    context "with an all-lowercase last name after an all-caps first name" do
+      let(:text) { "JOHN de la cruz" }
+
+      it "keeps the particles as written" do
+        expect(output).to eq("John de la Cruz")
+      end
+    end
+  end
+
+  describe "Capitalizing particles in first names" do
+    let(:output) { Nomenclator.capitalize(text, as: :first_name) }
+
+    context "with two particles before the last word" do
+      let(:text) { "DE LOS ANGELES" }
+
+      it "capitalizes only the first one" do
+        expect(output).to eq("De los Angeles")
+      end
+    end
+
+    context "with an all-caps particle in a mixed-case first name" do
+      let(:text) { "Maria DEL Carmen" }
+
+      it "makes it lowercase" do
+        expect(output).to eq("Maria del Carmen")
       end
     end
   end
@@ -1642,6 +2002,958 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
   end
 
   ##############################################################################
+  ## Mac names
+  ##############################################################################
+
+  describe "Capitalizing Mac names as last names" do
+    let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+    context "with 'MACOMB'" do
+      let(:text) { "MACOMB" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macomb")
+      end
+    end
+
+    context "with 'MACHAC'" do
+      let(:text) { "MACHAC" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Machac")
+      end
+    end
+
+    context "with 'MACCHIAVELLO'" do
+      let(:text) { "MACCHIAVELLO" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macchiavello")
+      end
+    end
+
+    context "with 'MACARAIG'" do
+      let(:text) { "MACARAIG" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macaraig")
+      end
+    end
+
+    context "with 'MACGILLIVRAY'" do
+      let(:text) { "MACGILLIVRAY" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacGillivray")
+      end
+    end
+
+    context "with 'MACINTYRE'" do
+      let(:text) { "MACINTYRE" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacIntyre")
+      end
+    end
+
+    context "with 'macintyre'" do
+      let(:text) { "macintyre" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacIntyre")
+      end
+    end
+
+    context "with 'MACHUGH'" do
+      let(:text) { "MACHUGH" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacHugh")
+      end
+    end
+
+    context "with 'MACKINNON'" do
+      let(:text) { "MACKINNON" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Mackinnon")
+      end
+    end
+
+    context "with 'MACARTHUR'" do
+      let(:text) { "MACARTHUR" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacArthur")
+      end
+    end
+
+    context "with 'SMITH-MACOMB'" do
+      let(:text) { "SMITH-MACOMB" }
+
+      it "capitalizes only the first letter of each piece" do
+        expect(output).to eq("Smith-Macomb")
+      end
+    end
+
+    context "with 'SMITH-MACINTYRE'" do
+      let(:text) { "SMITH-MACINTYRE" }
+
+      it "capitalizes the letter after 'Mac' in the second piece" do
+        expect(output).to eq("Smith-MacIntyre")
+      end
+    end
+
+    context "with an 'e' after 'Mac'" do
+      let(:text) { "MACECK" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Maceck")
+      end
+    end
+
+    context "with an 'i' after 'Mac'" do
+      let(:text) { "MACIULEWSKI" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Maciulewski")
+      end
+    end
+
+    context "with an 'x' after 'Mac'" do
+      let(:text) { "MACXIM" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macxim")
+      end
+    end
+  end
+
+  describe "Capitalizing Mac names as first names" do
+    let(:output) { Nomenclator.capitalize(text, as: :first_name) }
+
+    context "with 'MACARTHUR'" do
+      let(:text) { "MACARTHUR" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macarthur")
+      end
+    end
+
+    context "with 'MACALLAN'" do
+      let(:text) { "MACALLAN" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macallan")
+      end
+    end
+
+    context "with 'MACDONALD'" do
+      let(:text) { "MACDONALD" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacDonald")
+      end
+    end
+
+    context "with 'MACLOVIA'" do
+      let(:text) { "MACLOVIA" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Maclovia")
+      end
+    end
+
+    context "with an all-caps piece of a hyphenated name" do
+      let(:text) { "MACARTHUR-Smith" }
+
+      it "capitalizes only the first letter of the piece" do
+        expect(output).to eq("Macarthur-Smith")
+      end
+    end
+
+    context "with a lowercase piece of a hyphenated name" do
+      let(:text) { "Smith-macarthur" }
+
+      it "capitalizes only the first letter of the piece" do
+        expect(output).to eq("Smith-Macarthur")
+      end
+    end
+  end
+
+  describe "Capitalizing Mac names in full names" do
+    let(:output) { Nomenclator.capitalize(text) }
+
+    context "with a middle name" do
+      let(:text) { "JOHN MACARTHUR SMITH" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("John Macarthur Smith")
+      end
+    end
+
+    context "with a preferred name" do
+      let(:text) { "MARY (MACARTHUR) SMITH" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Mary (Macarthur) Smith")
+      end
+    end
+
+    context "with a former last name in a note" do
+      let(:text) { "ANN SMITH (NÉE MACHUGH)" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("Ann Smith (Née MacHugh)")
+      end
+    end
+
+    context "with a first and a last name" do
+      let(:text) { "MACARTHUR MACARTHUR" }
+
+      it "capitalizes the letter after 'Mac' only in the last name" do
+        expect(output).to eq("Macarthur MacArthur")
+      end
+    end
+  end
+
+  ##############################################################################
+  ## Stray capitals
+  ##############################################################################
+
+  describe "Repairing stray capitals in first names" do
+    let(:output) { Nomenclator.capitalize(text, as: :first_name) }
+
+    context "with 'JOhn'" do
+      let(:text) { "JOhn" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with 'JohN'" do
+      let(:text) { "JohN" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with 'jOHN'" do
+      let(:text) { "jOHN" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with 'JOhN'" do
+      let(:text) { "JOhN" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with 'johN'" do
+      let(:text) { "johN" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with 'WIlliam'" do
+      let(:text) { "WIlliam" }
+
+      it "uses title case" do
+        expect(output).to eq("William")
+      end
+    end
+
+    context "with 'ELizabeth'" do
+      let(:text) { "ELizabeth" }
+
+      it "uses title case" do
+        expect(output).to eq("Elizabeth")
+      end
+    end
+
+    context "with 'LLoyd'" do
+      let(:text) { "LLoyd" }
+
+      it "uses title case" do
+        expect(output).to eq("Lloyd")
+      end
+    end
+
+    context "with two capitals at the end" do
+      let(:text) { "JoHN" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with two capitals at the start of a listed preferred name" do
+      let(:text) { "ABraham" }
+
+      it "uses title case" do
+        expect(output).to eq("Abraham")
+      end
+    end
+  end
+
+  describe "Repairing stray capitals in middle names" do
+    let(:output) { Nomenclator.capitalize(text, as: :middle_name) }
+
+    context "with 'JOhn'" do
+      let(:text) { "JOhn" }
+
+      it "uses title case" do
+        expect(output).to eq("John")
+      end
+    end
+  end
+
+  describe "Repairing stray capitals in last names" do
+    let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+    context "with 'HIll'" do
+      let(:text) { "HIll" }
+
+      it "uses title case" do
+        expect(output).to eq("Hill")
+      end
+    end
+
+    context "with 'SMITh'" do
+      let(:text) { "SMITh" }
+
+      it "uses title case" do
+        expect(output).to eq("Smith")
+      end
+    end
+
+    context "with 'SMIth'" do
+      let(:text) { "SMIth" }
+
+      it "uses title case" do
+        expect(output).to eq("Smith")
+      end
+    end
+
+    context "with 'McDONALD'" do
+      let(:text) { "McDONALD" }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(output).to eq("McDonald")
+      end
+    end
+
+    context "with 'MCdonald'" do
+      let(:text) { "MCdonald" }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(output).to eq("McDonald")
+      end
+    end
+
+    context "with 'MCCoy'" do
+      let(:text) { "MCCoy" }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(output).to eq("McCoy")
+      end
+    end
+
+    context "with 'O'BRien'" do
+      let(:text) { "O'BRien" }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(output).to eq("O'Brien")
+      end
+    end
+
+    context "with 'D'ANgelo'" do
+      let(:text) { "D'ANgelo" }
+
+      it "capitalizes only the letter after the prefix" do
+        expect(output).to eq("D'Angelo")
+      end
+    end
+
+    context "with 'SMITH-Jones'" do
+      let(:text) { "SMITH-Jones" }
+
+      it "uses title case for the first piece" do
+        expect(output).to eq("Smith-Jones")
+      end
+    end
+
+    context "with 'Smith-JONES'" do
+      let(:text) { "Smith-JONES" }
+
+      it "uses title case for the second piece" do
+        expect(output).to eq("Smith-Jones")
+      end
+    end
+
+    context "with 'SMITH-McDonald'" do
+      let(:text) { "SMITH-McDonald" }
+
+      it "uses title case for the first piece" do
+        expect(output).to eq("Smith-McDonald")
+      end
+    end
+
+    context "with 'O'BRIEN-Smith'" do
+      let(:text) { "O'BRIEN-Smith" }
+
+      it "capitalizes each part of the first piece" do
+        expect(output).to eq("O'Brien-Smith")
+      end
+    end
+
+    context "with a stray capital in the second word" do
+      let(:text) { "Garcia LOpez" }
+
+      it "corrects only that word" do
+        expect(output).to eq("Garcia Lopez")
+      end
+    end
+
+    context "with a Greek name that ends in a sigma" do
+      let(:text) { "σΩΣΟΣ" }
+
+      it "uses the final form only for the last sigma" do
+        expect(output).to eq("Σωσος")
+      end
+    end
+
+    context "with a decomposed accent after 'MC'" do
+      let(:text) { "MCE\u0301lroy" }
+
+      it "lowercases the 'C'" do
+        expect(output).to eq("McE\u0301lroy")
+      end
+    end
+
+    context "with a decomposed accent on the first capital after 'Mc'" do
+      let(:text) { "McE\u0301LROY" }
+
+      it "keeps one capital after the 'Mc'" do
+        expect(output).to eq("McE\u0301lroy")
+      end
+    end
+
+    context "with a decomposed accent in an all-caps piece of three letters" do
+      let(:text) { "LE\u0301O-Smith" }
+
+      it "corrects the piece" do
+        expect(output).to eq("Le\u0301o-Smith")
+      end
+    end
+
+    context "with an all-caps piece that has a 'ß'" do
+      let(:text) { "GROßMANN-Smith" }
+
+      it "corrects the piece" do
+        expect(output).to eq("Großmann-Smith")
+      end
+    end
+  end
+
+  describe "Repairing stray capitals in full names" do
+    let(:output) { Nomenclator.capitalize(text) }
+
+    context "with a full name" do
+      let(:text) { "JOhn A. McDONALD Jr." }
+
+      it "corrects each name" do
+        expect(output).to eq("John A. McDonald Jr.")
+      end
+    end
+
+    context "with a period after a first name" do
+      let(:text) { "JOhn. Smith" }
+
+      it "corrects the first name" do
+        expect(output).to eq("John. Smith")
+      end
+    end
+
+    context "with a preferred name in quotes" do
+      let(:text) { "William \"BIlly\" Smith" }
+
+      it "corrects the preferred name" do
+        expect(output).to eq("William \"Billy\" Smith")
+      end
+    end
+
+    context "with a former last name in a note" do
+      let(:text) { "Ann Smith (née McDONALD)" }
+
+      it "corrects the last name" do
+        expect(output).to eq("Ann Smith (Née McDonald)")
+      end
+    end
+  end
+
+  describe "Keeping capitals that can be deliberate in first names" do
+    let(:output) { Nomenclator.capitalize(text, as: :first_name) }
+
+    context "with 'DAndre'" do
+      let(:text) { "DAndre" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DAndre")
+      end
+    end
+
+    context "with 'DJuan'" do
+      let(:text) { "DJuan" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DJuan")
+      end
+    end
+
+    context "with 'TJay'" do
+      let(:text) { "TJay" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("TJay")
+      end
+    end
+
+    context "with 'KLee'" do
+      let(:text) { "KLee" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("KLee")
+      end
+    end
+
+    context "with 'MKenzie'" do
+      let(:text) { "MKenzie" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("MKenzie")
+      end
+    end
+
+    context "with 'RandyP'" do
+      let(:text) { "RandyP" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("RandyP")
+      end
+    end
+
+    context "with 'DeShawn'" do
+      let(:text) { "DeShawn" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DeShawn")
+      end
+    end
+
+    context "with 'JoAnn'" do
+      let(:text) { "JoAnn" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("JoAnn")
+      end
+    end
+  end
+
+  describe "Keeping capitals that can be deliberate in last names" do
+    let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+    context "with 'OBrien'" do
+      let(:text) { "OBrien" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("OBrien")
+      end
+    end
+
+    context "with 'OConnor'" do
+      let(:text) { "OConnor" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("OConnor")
+      end
+    end
+
+    context "with 'ONeill'" do
+      let(:text) { "ONeill" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("ONeill")
+      end
+    end
+
+    context "with 'DAngelo'" do
+      let(:text) { "DAngelo" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DAngelo")
+      end
+    end
+
+    context "with 'DSouza'" do
+      let(:text) { "DSouza" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DSouza")
+      end
+    end
+
+    context "with 'DAmico'" do
+      let(:text) { "DAmico" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("DAmico")
+      end
+    end
+
+    context "with 'JTSmith'" do
+      let(:text) { "JTSmith" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("JTSmith")
+      end
+    end
+
+    context "with 'SmithJR'" do
+      let(:text) { "SmithJR" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SmithJR")
+      end
+    end
+
+    context "with 'McDOnaldJR'" do
+      let(:text) { "McDOnaldJR" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("McDOnaldJR")
+      end
+    end
+
+    context "with 'IIIrd' after a name" do
+      let(:text) { "Smith IIIrd" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("Smith IIIrd")
+      end
+    end
+
+    context "with 'SmithIII'" do
+      let(:text) { "SmithIII" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SmithIII")
+      end
+    end
+
+    context "with 'BH-Maryville'" do
+      let(:text) { "BH-Maryville" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("BH-Maryville")
+      end
+    end
+
+    context "with 'SMith'" do
+      let(:text) { "SMith" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SMith")
+      end
+    end
+
+    context "with 'SChumacher'" do
+      let(:text) { "SChumacher" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SChumacher")
+      end
+    end
+
+    context "with 'MacKenzie'" do
+      let(:text) { "MacKenzie" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("MacKenzie")
+      end
+    end
+
+    context "with three capitals before more lowercase letters" do
+      let(:text) { "HILlman" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("HILlman")
+      end
+    end
+
+    context "with a joined suffix after stray capitals" do
+      let(:text) { "SMIthJR" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SMIthJR")
+      end
+    end
+
+    context "with lowercase letters after a lowercase letter and capitals" do
+      let(:text) { "jOHNson" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("jOHNson")
+      end
+    end
+  end
+
+  describe "Keeping the capitals of credentials" do
+    let(:output) { Nomenclator.capitalize(text) }
+
+    context "with 'PhD' after a comma" do
+      let(:text) { "John Smith, PhD" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("John Smith, PhD")
+      end
+    end
+
+    context "with 'PhD' without a comma" do
+      let(:text) { "John Smith PhD" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("John Smith PhD")
+      end
+    end
+  end
+
+  ##############################################################################
+  ## Organization names
+  ##############################################################################
+
+  describe "Capitalizing organization names" do
+    let(:output) { Nomenclator.capitalize(text) }
+
+    context "with an all-caps particle" do
+      let(:text) { "DE LA CRUZ FOUNDATION" }
+
+      it "capitalizes only the first particle" do
+        expect(output).to eq("De la Cruz Foundation")
+      end
+    end
+
+    context "with sentence case" do
+      let(:text) { "De la cruz foundation" }
+
+      it "keeps the particle lowercase" do
+        expect(output).to eq("De la Cruz Foundation")
+      end
+    end
+
+    context "with an unlisted name that has a vowel after 'Mac'" do
+      let(:text) { "MACOMB HOSPITAL" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macomb Hospital")
+      end
+    end
+
+    context "with an ordinary word that starts with 'Mac'" do
+      let(:text) { "MACHINE SHOP LLC" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Machine Shop LLC")
+      end
+    end
+
+    context "with a well-known last name that has a vowel after 'Mac'" do
+      let(:text) { "MACARTHUR FOUNDATION" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacArthur Foundation")
+      end
+    end
+
+    context "with a consonant after 'Mac'" do
+      let(:text) { "MACDONALD HOSPITAL" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacDonald Hospital")
+      end
+    end
+
+    context "with a listed exception" do
+      let(:text) { "MACREADY HOSPITAL" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macready Hospital")
+      end
+    end
+
+    context "with a last name that never takes a second capital" do
+      let(:text) { "MACIAS HOSPITAL" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macias Hospital")
+      end
+    end
+
+    context "with an all-caps piece" do
+      let(:text) { "SMITH-Jones LLC" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("SMITH-Jones LLC")
+      end
+    end
+
+    context "with stray capitals" do
+      let(:text) { "JOhn SMIth Foundation" }
+
+      it "returns it unchanged" do
+        expect(output).to eq("JOhn SMIth Foundation")
+      end
+    end
+
+    context "with an organization in parentheses" do
+      let(:text) { "JOHN SMITH (MACOMB LLC)" }
+
+      it "capitalizes only the first letter of a name that starts with 'Mac'" do
+        expect(output).to eq("John Smith (Macomb LLC)")
+      end
+    end
+
+    context "with stray capitals in an organization in parentheses" do
+      let(:text) { "Ann Lee (SMITH-Jones LLC)" }
+
+      it "keeps them" do
+        expect(output).to eq("Ann Lee (SMITH-Jones LLC)")
+      end
+    end
+
+    context "with stray capitals in a note before an organization" do
+      let(:text) { "Ann Smith (née McDONALD) (ACME LLC)" }
+
+      it "corrects them" do
+        expect(output).to eq("Ann Smith (Née McDonald) (Acme LLC)")
+      end
+    end
+
+    context "with stray capitals in a note after an organization" do
+      let(:text) { "Ann Smith (SMITH-Jones LLC) (née McDONALD)" }
+
+      it "corrects only the ones in the note" do
+        expect(output).to eq("Ann Smith (SMITH-Jones LLC) (Née McDonald)")
+      end
+    end
+
+    context "with stray capitals in a note in double quotes before an organization" do
+      let(:text) { "Ann Smith \"née McDONALD\" \"SMITH-Jones LLC\"" }
+
+      it "corrects only the ones in the note" do
+        expect(output).to eq("Ann Smith \"Née McDonald\" \"SMITH-Jones LLC\"")
+      end
+    end
+
+    context "with stray capitals in a note in single quotes before an organization" do
+      let(:text) { "Ann Smith 'née McDONALD' 'SMITH-Jones Trust'" }
+
+      it "corrects only the ones in the note" do
+        expect(output).to eq("Ann Smith 'Née McDonald' 'SMITH-Jones Trust'")
+      end
+    end
+
+    context "with parentheses inside an organization in quotes" do
+      let(:text) { "Ann Smith \"SMITH-Jones (USA) LLC\"" }
+
+      it "keeps the stray capitals of the organization" do
+        expect(output).to eq("Ann Smith \"SMITH-Jones (Usa) LLC\"")
+      end
+    end
+
+    context "with stray capitals in an organization after an unclosed parenthesis" do
+      let(:text) { "Ann Smith (née McDONALD) (SMITH-Jones LLC" }
+
+      it "corrects only the ones in the note" do
+        expect(output).to eq("Ann Smith (Née McDonald) (SMITH-Jones LLC")
+      end
+    end
+
+    context "with stray capitals in parentheses without an organization" do
+      let(:text) { "Ann (Bob) Lee (SMITH-Jones)" }
+
+      it "corrects them" do
+        expect(output).to eq("Ann (Bob) Lee (Smith-Jones)")
+      end
+    end
+
+    context "with a particle after a hyphen in sentence case" do
+      let(:text) { "Garcia-de la cruz foundation" }
+
+      it "keeps the particles as written" do
+        expect(output).to eq("Garcia-de la Cruz Foundation")
+      end
+    end
+
+    context "with 'st' after a particle in sentence case" do
+      let(:text) { "De st john foundation" }
+
+      it "keeps the 'st' as written" do
+        expect(output).to eq("De st John Foundation")
+      end
+    end
+  end
+
+  describe "Capitalizing organization names as last names" do
+    let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+    context "with an all-caps particle" do
+      let(:text) { "DE LA CRUZ FOUNDATION" }
+
+      it "capitalizes only the first particle" do
+        expect(output).to eq("De la Cruz Foundation")
+      end
+    end
+
+    context "with an unlisted name that has a vowel after 'Mac'" do
+      let(:text) { "MACOMB HOSPITAL" }
+
+      it "capitalizes only the first letter" do
+        expect(output).to eq("Macomb Hospital")
+      end
+    end
+  end
+
+  describe "Capitalizing organization names as first names" do
+    let(:output) { Nomenclator.capitalize(text, as: :first_name) }
+
+    context "with a well-known last name that has a vowel after 'Mac'" do
+      let(:text) { "MACARTHUR FOUNDATION" }
+
+      it "capitalizes the letter after 'Mac'" do
+        expect(output).to eq("MacArthur Foundation")
+      end
+    end
+
+    context "with stray capitals" do
+      let(:text) { "JOhn FOUNDATION" }
+
+      it "corrects only the word in a single case" do
+        expect(output).to eq("JOhn Foundation")
+      end
+    end
+  end
+
+  ##############################################################################
   ## Text that never changes
   ##############################################################################
 
@@ -1881,6 +3193,74 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
     end
   end
 
+  describe "Changing only the case of letters in names that are corrected" do
+    let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+    context "with a Mac name and more than one space" do
+      let(:text) { "MACINTYRE  MACOMB " }
+
+      it "keeps the spacing" do
+        expect(output).to eq("MacIntyre  Macomb ")
+      end
+    end
+
+    context "with two particles and a non-breaking space" do
+      let(:text) { "DE\u00A0LA  CRUZ" }
+
+      it "keeps the spacing" do
+        expect(output).to eq("De\u00A0La  Cruz")
+      end
+    end
+
+    context "with two particles and a typographic hyphen" do
+      let(:text) { "GARCIA‐DE LA CRUZ" }
+
+      it "keeps the hyphen" do
+        expect(output).to eq("Garcia‐De La Cruz")
+      end
+    end
+
+    context "with particles and a typographic hyphen in sentence case" do
+      let(:text) { "Garcia‐de la cruz" }
+
+      it "keeps the hyphen" do
+        expect(output).to eq("Garcia‐De La Cruz")
+      end
+    end
+
+    context "with stray capitals after a typographic apostrophe" do
+      let(:text) { "O’BRien" }
+
+      it "keeps the apostrophe" do
+        expect(output).to eq("O’Brien")
+      end
+    end
+
+    context "with an all-caps piece before an en dash" do
+      let(:text) { "SMITH–Jones" }
+
+      it "keeps the dash" do
+        expect(output).to eq("Smith–Jones")
+      end
+    end
+
+    context "with stray capitals and a combining accent" do
+      let(:text) { "JOSe\u0301" }
+
+      it "keeps the accent separate" do
+        expect(output).to eq("Jose\u0301")
+      end
+    end
+
+    context "with stray capitals and a dotted capital 'İ'" do
+      let(:text) { "İBrahim" }
+
+      it "keeps the dot" do
+        expect(output).to eq("İbrahim")
+      end
+    end
+  end
+
   describe "Capitalizing text that is already capitalized" do
     let(:capitalized_text) { Nomenclator.capitalize(text) }
     let(:output) { Nomenclator.capitalize(capitalized_text) }
@@ -1900,12 +3280,124 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
         expect(output).to eq(capitalized_text)
       end
     end
+
+    context "with a Mac name that takes a second capital" do
+      let(:text) { "JOHN MACINTYRE" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with a Mac name that takes one capital" do
+      let(:text) { "JOHN MACOMB" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with a sentence-case last name" do
+      let(:text) { "De la cruz, Maria" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with particles after a hyphen" do
+      let(:text) { "MARIA GARCIA-DE LA CRUZ" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with particles after another name word" do
+      let(:text) { "GARCIA DE LA CRUZ, MARIA" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with stray capitals" do
+      let(:text) { "JOhn McDONALD" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with an all-caps piece" do
+      let(:text) { "Ann SMITH-Jones" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with stray capitals before a prefix" do
+      let(:text) { "Ann mCDONALD" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
+
+    context "with an organization" do
+      let(:text) { "MACOMB HOSPITAL" }
+
+      it "changes nothing" do
+        expect(output).to eq(capitalized_text)
+      end
+    end
   end
 
   describe "Handling long text" do
     context "with a last name that is repeated many times" do
       let(:text) { "#{'SMITH ' * 5_000}, #{'SMITH ' * 5_000}" }
       let(:output) { Nomenclator.capitalize(text) }
+
+      it "finishes quickly" do
+        expect { output }.to finish_within_seconds(0.5)
+      end
+    end
+  end
+
+  describe "Handling many notes" do
+    context "with a note that is repeated many times" do
+      let(:text) { "Ann Smith #{'(son) ' * 5_000}" }
+      let(:output) { Nomenclator.capitalize(text) }
+
+      it "finishes quickly" do
+        expect { output }.to finish_within_seconds(0.5)
+      end
+    end
+
+    context "with tens of thousands of notes" do
+      let(:text) { "Ann Smith #{'(d)' * 40_000}" }
+      let(:output) { Nomenclator.capitalize(text) }
+
+      it "finishes quickly" do
+        expect { output }.to finish_within_seconds(1.5)
+      end
+    end
+  end
+
+  describe "Handling many particles" do
+    context "with a particle that is repeated many times" do
+      let(:text) { "#{'DE ' * 5_000}CRUZ" }
+      let(:output) { Nomenclator.capitalize(text, as: :last_name) }
+
+      it "finishes quickly" do
+        expect { output }.to finish_within_seconds(0.5)
+      end
+    end
+
+    context "with a long sentence-case name that ends with a capital" do
+      let(:text) { "Garcia #{'de la ' * 5_000}X" }
+      let(:output) { Nomenclator.capitalize(text, as: :last_name) }
 
       it "finishes quickly" do
         expect { output }.to finish_within_seconds(0.5)
@@ -1978,8 +3470,48 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
       end
     end
 
+    context "when :as is ':preferred_name'" do
+      let(:output) { Nomenclator.capitalize("MARY AJ", as: :preferred_name) }
+
+      it "reads the text as a preferred name" do
+        expect(output).to eq("Mary AJ")
+      end
+    end
+
+    context "when :as is ':preferred'" do
+      let(:output) { Nomenclator.capitalize("MARY AJ", as: :preferred) }
+
+      it "reads the text as a preferred name" do
+        expect(output).to eq("Mary AJ")
+      end
+    end
+
+    context "when :as is ':nickname'" do
+      let(:output) { Nomenclator.capitalize("MARY AJ", as: :nickname) }
+
+      it "reads the text as a preferred name" do
+        expect(output).to eq("Mary AJ")
+      end
+    end
+
+    context "when :as is ':given_informal'" do
+      let(:output) { Nomenclator.capitalize("MARY AJ", as: :given_informal) }
+
+      it "reads the text as a preferred name" do
+        expect(output).to eq("Mary AJ")
+      end
+    end
+
     context "when :as is ':middle'" do
       let(:output) { Nomenclator.capitalize("DEL CARMEN", as: :middle) }
+
+      it "reads the text as a middle name" do
+        expect(output).to eq("del Carmen")
+      end
+    end
+
+    context "when :as is ':given2'" do
+      let(:output) { Nomenclator.capitalize("DEL CARMEN", as: :given2) }
 
       it "reads the text as a middle name" do
         expect(output).to eq("del Carmen")
@@ -2002,11 +3534,43 @@ RSpec.describe Nomenclator.const_get(:NameCapitalizer) do
       end
     end
 
+    context "when :as is ':name_suffix'" do
+      let(:output) { Nomenclator.capitalize("JR., ESQ", as: :name_suffix) }
+
+      it "reads the text as a suffix" do
+        expect(output).to eq("Jr., ESQ")
+      end
+    end
+
+    context "when :as is ':suffix'" do
+      let(:output) { Nomenclator.capitalize("JR., ESQ", as: :suffix) }
+
+      it "reads the text as a suffix" do
+        expect(output).to eq("Jr., ESQ")
+      end
+    end
+
+    context "when :as is ':generation'" do
+      let(:output) { Nomenclator.capitalize("JR., ESQ", as: :generation) }
+
+      it "reads the text as a suffix" do
+        expect(output).to eq("Jr., ESQ")
+      end
+    end
+
     context "when :as is a part that cannot be capitalized" do
       let(:output) { Nomenclator.capitalize("DR", as: :titles) }
 
       it "raises an ArgumentError exception" do
         expect { output }.to raise_error(ArgumentError, "Unknown name part: :titles")
+      end
+    end
+
+    context "when :as is an alias of a part that cannot be capitalized" do
+      let(:output) { Nomenclator.capitalize("MD", as: :title_suffix) }
+
+      it "raises an ArgumentError exception with the alias" do
+        expect { output }.to raise_error(ArgumentError, "Unknown name part: :title_suffix")
       end
     end
   end

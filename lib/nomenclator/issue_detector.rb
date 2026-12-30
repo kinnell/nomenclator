@@ -28,19 +28,6 @@ module Nomenclator
     ISSUES = [*REJECTABLE_ISSUES, *UNMATCHABLE_ISSUES, :possible_placeholder].freeze
 
     class << self
-      def call(person_name, whole_name: true)
-        text = join_words(person_name.first_name, person_name.preferred_name, person_name.middle_name, person_name.last_name)
-        return [:blank_name] if blank?(text)
-
-        content_issues = detect_content_issues(person_name, text)
-        phrase_issues = Settings.current.phrase_index.find_issues(person_name, whole_name: whole_name)
-
-        issues = content_issues + phrase_issues
-        issues << :multiple_people if multiple_people?(person_name) && !issues.include?(:organization_name)
-        issues << :incomplete_name if person_name.incomplete? && !unmatchable?(issues)
-        issues
-      end
-
       def find_part_issues(value, as:)
         part_name = as
         text = TextNormalizer.call(value)
@@ -51,21 +38,34 @@ module Nomenclator
           return detect_suffix_issues(name_suffix)
         end
 
-        organization_name = NameText.new(text).organization_name?
+        organization_name_included = NameText.new(text).organization_name_included?
         checked_part_name = part_name == :preferred_name ? :first_name : part_name
-        checked_text = organization_name ? text : Extractors::PreferredName.remove_organizations(text)
+        checked_text = organization_name_included ? text : Extractors::PreferredName.remove_organizations(text)
         person_name = PersonName.new(checked_part_name => checked_text)
-        issues = call(person_name, whole_name: false)
+        issues = call(person_name, whole_name_provided: false)
 
         issues - [:incomplete_name]
       end
 
-      def rejectable?(issues)
-        issues.intersect?(REJECTABLE_ISSUES)
+      def call(person_name, whole_name_provided: true)
+        text = join_words(person_name.first_name, person_name.preferred_name, person_name.middle_name, person_name.last_name)
+        return [:blank_name] if blank?(text)
+
+        content_issues = detect_content_issues(person_name, text)
+        phrase_issues = Settings.current.phrase_index.find_issues(person_name, whole_name_provided: whole_name_provided)
+
+        issues = content_issues + phrase_issues
+        issues << :multiple_people if multiple_people?(person_name) && !issues.include?(:organization_name)
+        issues << :incomplete_name if person_name.incomplete? && !unmatchable?(issues)
+        issues
       end
 
       def unmatchable?(issues)
         rejectable?(issues) || issues.intersect?(UNMATCHABLE_ISSUES)
+      end
+
+      def rejectable?(issues)
+        issues.intersect?(REJECTABLE_ISSUES)
       end
 
       def blank?(text)

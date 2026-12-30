@@ -28,7 +28,7 @@ module Nomenclator
         private
 
         def unpunctuated?(word)
-          return false unless LetterCase.single?(word)
+          return false unless LetterCase.single_cased?(word)
           return false if NameWords.resembles_initials?(word)
 
           lowercase_word = word.downcase
