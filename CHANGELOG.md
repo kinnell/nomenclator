@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.6.1] - 2027-01-01
+
 ### Changed
 
 - `parse` and `parse_fields` keep every word of a `first_name` field as the first name, apart from middle initials, so the field "Mary Ann" has the `standard_name` "Mary Ann Smith" instead of "Mary Smith". "Ann" was read as the middle name before when there was no other one. This includes names read from the columns of a model, and "John A" still has the middle name "A.".
