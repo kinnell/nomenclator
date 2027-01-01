@@ -161,6 +161,10 @@ module Nomenclator
       @issues.include?(:blank_name)
     end
 
+    def present?
+      !blank?
+    end
+
     def review_required?
       valid? && @issues.any?
     end

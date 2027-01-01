@@ -134,6 +134,19 @@ name.issues # => [:non_name_content]
 - `matchable?` is false when the name should not be compared with others.
 - `review_required?` is true when a valid name has an issue.
 
+`present?` asks whether there is a name at all, and `valid?` asks whether it is usable. A valid name is always present, but a present name may not be valid:
+
+| Text         | `present?` | `valid?` |
+| ------------ | ---------- | -------- |
+| "John Smith" | Yes        | Yes      |
+| "Unknown"    | Yes        | No       |
+| "12345"      | Yes        | No       |
+| "", "N/A"    | No         | No       |
+
+`present?` is also false for a name with only a title, suffix or credential. `blank?` is its opposite.
+
+Each issue affects `valid?` and `matchable?` differently:
+
 | Issue                   | Example                               | `valid?` | `matchable?` |
 | ----------------------- | ------------------------------------- | -------- | ------------ |
 | `:blank_name`           | "", "N/A"                             | No       | No           |
@@ -205,6 +218,7 @@ Account.where(owner_name: account.owner_name)
 
 - Without a `mapping`, the columns are `first_name`, `middle_name`, `last_name` and `name_suffix`. Parts without a column are not saved.
 - The name is `nil` when every column is `nil`. Pass `allow_nil: false` to get a blank name instead.
+- Columns with empty text or "N/A" give a blank name instead of `nil`, so check `account.owner_name.present?`, which is false for both.
 - `where` compares the stored text, so save existing rows again after adding a normalizer.
 
 To use `composed_of` directly, pass it `Nomenclator.composition_options(mapping: { owner_fname: :first_name })`.

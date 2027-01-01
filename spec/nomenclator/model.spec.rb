@@ -46,6 +46,42 @@ RSpec.describe Nomenclator::Model do
       end
     end
 
+    context "when every column is nil" do
+      let(:account) { account_class.new(owner_fname: nil, owner_lname: nil, owner_suffix: nil) }
+
+      it "returns nil" do
+        expect(account.owner_name).to be_nil
+      end
+
+      it "is not present" do
+        expect(account.owner_name).not_to be_present
+      end
+    end
+
+    context "when every column has empty text" do
+      let(:account) { account_class.new(owner_fname: "", owner_lname: "", owner_suffix: "") }
+
+      it "returns a Person Name" do
+        expect(account.owner_name).to be_a(Nomenclator::PersonName)
+      end
+
+      it "is not present" do
+        expect(account.owner_name).not_to be_present
+      end
+    end
+
+    context "when a column has the text 'N/A'" do
+      let(:account) { account_class.new(owner_lname: "N/A") }
+
+      it "returns a Person Name" do
+        expect(account.owner_name).to be_a(Nomenclator::PersonName)
+      end
+
+      it "is not present" do
+        expect(account.owner_name).not_to be_present
+      end
+    end
+
     context "when the record is saved and loaded" do
       let(:account) { account_class.create!(owner_name: "John Smith Jr.") }
       let(:saved_account) { account_class.find(account.id) }

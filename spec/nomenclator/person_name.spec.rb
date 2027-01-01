@@ -763,6 +763,146 @@ RSpec.describe Nomenclator::PersonName do
         expect(name).not_to be_blank
       end
     end
+
+    context "with only a title, a suffix and a credential" do
+      let(:name) { described_class.new(titles: ["Dr."], name_suffix: "Jr.", credentials: ["MD"]) }
+
+      it "is true" do
+        expect(name).to be_blank
+      end
+    end
+  end
+
+  describe "#present?" do
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "is false" do
+        expect(name).not_to be_present
+      end
+    end
+
+    context "with nil for every part" do
+      let(:name) do
+        described_class.new({
+          titles: nil,
+          first_name: nil,
+          preferred_name: nil,
+          middle_name: nil,
+          last_name: nil,
+          name_suffix: nil,
+          credentials: nil,
+        })
+      end
+
+      it "is false" do
+        expect(name).not_to be_present
+      end
+    end
+
+    context "with 'N/A' as the last name" do
+      let(:name) { described_class.new(last_name: "N/A") }
+
+      it "is false" do
+        expect(name).not_to be_present
+      end
+    end
+
+    context "with only a title, a suffix and a credential" do
+      let(:name) { described_class.new(titles: ["Dr."], name_suffix: "Jr.", credentials: ["MD"]) }
+
+      it "is false" do
+        expect(name).not_to be_present
+      end
+    end
+
+    context "with only a first name" do
+      let(:name) { described_class.new(first_name: "John") }
+
+      it "is true" do
+        expect(name).to be_present
+      end
+    end
+
+    context "with only a preferred name" do
+      let(:name) { described_class.new(preferred_name: "Bob") }
+
+      it "is true" do
+        expect(name).to be_present
+      end
+    end
+
+    context "with only a middle name" do
+      let(:name) { described_class.new(middle_name: "Andrew") }
+
+      it "is true" do
+        expect(name).to be_present
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Smith") }
+
+      it "is true" do
+        expect(name).to be_present
+      end
+    end
+
+    context "with a usable name" do
+      let(:name) { Nomenclator.parse("John Smith") }
+
+      it "is true for a valid name" do
+        expect(name).to be_present.and be_valid
+      end
+    end
+
+    context "with a placeholder" do
+      let(:name) { Nomenclator.parse("Unknown") }
+
+      it "is true for a name that is not valid" do
+        expect(name).to have_attributes(present?: true, valid?: false)
+      end
+    end
+
+    context "with only digits" do
+      let(:name) { Nomenclator.parse("12345") }
+
+      it "is true for a name that is not valid" do
+        expect(name).to have_attributes(present?: true, valid?: false)
+      end
+    end
+
+    context "with empty text" do
+      let(:name) { Nomenclator.parse("") }
+
+      it "is false for a name that is not valid" do
+        expect(name).to have_attributes(present?: false, valid?: false)
+      end
+    end
+
+    context "with the text 'N/A'" do
+      let(:name) { Nomenclator.parse("N/A") }
+
+      it "is false for a name that is not valid" do
+        expect(name).to have_attributes(present?: false, valid?: false)
+      end
+    end
+
+    context "without Active Support" do
+      let(:script) do
+        <<~RUBY
+          require "nomenclator"
+
+          blank_name = Nomenclator::PersonName.new
+          name = Nomenclator::PersonName.new(last_name: "Smith")
+          print [defined?(ActiveSupport), blank_name.present?, name.present?].inspect
+        RUBY
+      end
+
+      it "is false without any parts and true with a last name" do
+        expect(script).to print_in_a_new_process("[nil, false, true]")
+      end
+    end
   end
 
   describe "#organization_name_included?" do

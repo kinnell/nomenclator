@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+### Added
+
+- `PersonName#present?` is the opposite of `blank?` and works without Rails
+
 ## [0.6.1] - 2027-01-01
 
 ### Changed
