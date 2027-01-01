@@ -308,11 +308,35 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       end
     end
 
-    context "with a middle name" do
+    context "with two words" do
       let(:fields) { { first_name: "Mary Ann", last_name: "Smith" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Mary", middle_name: "Ann", last_name: "Smith", name_suffix: nil)
+      it "keeps both as the first name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: nil, last_name: "Smith", name_suffix: nil)
+      end
+    end
+
+    context "with two words and a middle initial" do
+      let(:fields) { { first_name: "MARY ANN B", last_name: "SMITH" } }
+
+      it "moves only the initial to the middle name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "B.", last_name: "Smith", name_suffix: nil)
+      end
+    end
+
+    context "with an initial between two words" do
+      let(:fields) { { first_name: "John A Paul", last_name: "Smith" } }
+
+      it "starts the middle name at the initial" do
+        expect(name).to have_attributes(first_name: "John", middle_name: "A. Paul", last_name: "Smith", name_suffix: nil)
+      end
+    end
+
+    context "with an initial as the first word" do
+      let(:fields) { { first_name: "J Paul", last_name: "Smith" } }
+
+      it "keeps both as the first name" do
+        expect(name).to have_attributes(first_name: "J. Paul", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
@@ -376,7 +400,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "Justice Marie", last_name: "Smith" } }
 
       it "does not read a title" do
-        expect(name).to have_attributes(first_name: "Justice", middle_name: "Marie", last_name: "Smith", name_suffix: nil, titles: [])
+        expect(name).to have_attributes(first_name: "Justice Marie", middle_name: nil, last_name: "Smith", name_suffix: nil, titles: [])
       end
     end
 
@@ -399,8 +423,8 @@ RSpec.describe "Parsing separate fields into a Person Name" do
     context "with 'MD' before another name" do
       let(:fields) { { first_name: "MD ABDUL", last_name: "KARIM" } }
 
-      it "keeps it as the first name" do
-        expect(name).to have_attributes(first_name: "Md", middle_name: "Abdul", last_name: "Karim", credentials: [])
+      it "keeps both as the first name" do
+        expect(name).to have_attributes(first_name: "Md Abdul", middle_name: nil, last_name: "Karim", credentials: [])
       end
     end
 
@@ -423,48 +447,48 @@ RSpec.describe "Parsing separate fields into a Person Name" do
     context "with 'AH' as the last word" do
       let(:fields) { { first_name: "SUN AH", last_name: "KIM" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Sun", middle_name: "Ah", last_name: "Kim")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Sun Ah", middle_name: nil, last_name: "Kim")
       end
     end
 
     context "with 'UL' as the last word" do
       let(:fields) { { first_name: "ZIA UL", last_name: "HAQ" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Zia", middle_name: "Ul", last_name: "Haq")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Zia Ul", middle_name: nil, last_name: "Haq")
       end
     end
 
     context "with 'UR' as the last word" do
       let(:fields) { { first_name: "HABIB UR", last_name: "REHMAN" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Habib", middle_name: "Ur", last_name: "Rehman")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Habib Ur", middle_name: nil, last_name: "Rehman")
       end
     end
 
     context "with 'UD' as the last word" do
       let(:fields) { { first_name: "SALAH UD", last_name: "DIN" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Salah", middle_name: "Ud", last_name: "Din")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Salah Ud", middle_name: nil, last_name: "Din")
       end
     end
 
     context "with 'UZ' as the last word" do
       let(:fields) { { first_name: "ASAD UZ", last_name: "ZAMAN" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Asad", middle_name: "Uz", last_name: "Zaman")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Asad Uz", middle_name: nil, last_name: "Zaman")
       end
     end
 
     context "with 'US' as the last word" do
       let(:fields) { { first_name: "ABD US", last_name: "SALAM" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Abd", middle_name: "Us", last_name: "Salam")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Abd Us", middle_name: nil, last_name: "Salam")
       end
     end
 
@@ -479,8 +503,8 @@ RSpec.describe "Parsing separate fields into a Person Name" do
     context "with 'EB' as the last word" do
       let(:fields) { { first_name: "SUN EB", last_name: "KIM" } }
 
-      it "moves it to the middle name" do
-        expect(name).to have_attributes(first_name: "Sun", middle_name: "Eb", last_name: "Kim")
+      it "keeps it in the first name" do
+        expect(name).to have_attributes(first_name: "Sun Eb", middle_name: nil, last_name: "Kim")
       end
     end
 
@@ -488,7 +512,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "JOHN MARK JD", last_name: "SMITH" } }
 
       it "reads it as a credential" do
-        expect(name).to have_attributes(first_name: "John", middle_name: "Mark", last_name: "Smith", credentials: ["JD"])
+        expect(name).to have_attributes(first_name: "John Mark", middle_name: nil, last_name: "Smith", credentials: ["JD"])
       end
     end
 
@@ -560,7 +584,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "Juan y Maria", last_name: "Garcia" } }
 
       it "keeps them together" do
-        expect(name).to have_attributes(titles: [], first_name: "Juan", middle_name: "y Maria", last_name: "Garcia", name_suffix: nil)
+        expect(name).to have_attributes(titles: [], first_name: "Juan y Maria", middle_name: nil, last_name: "Garcia", name_suffix: nil)
       end
     end
 
@@ -986,7 +1010,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "MA DO", last_name: "NGUYEN" } }
 
       it "does not read any credentials" do
-        expect(name).to have_attributes(first_name: "Ma", middle_name: "Do", last_name: "Nguyen", credentials: [])
+        expect(name).to have_attributes(first_name: "Ma Do", middle_name: nil, last_name: "Nguyen", credentials: [])
       end
     end
 
@@ -1230,7 +1254,39 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "MARIA DEL CARMEN", last_name: "SMITH" } }
 
       it "makes the particle lowercase" do
-        expect(name).to have_attributes(first_name: "Maria", middle_name: "del Carmen", last_name: "Smith")
+        expect(name).to have_attributes(first_name: "Maria del Carmen", middle_name: nil, last_name: "Smith")
+      end
+    end
+
+    context "with a particle in the :first_name and a :middle_name" do
+      let(:fields) { { first_name: "MARIA DEL CARMEN", middle_name: "ELENA", last_name: "SMITH" } }
+
+      it "makes the particle lowercase" do
+        expect(name).to have_attributes(first_name: "Maria del Carmen", middle_name: "Elena", last_name: "Smith")
+      end
+    end
+
+    context "with two names joined by 'y' in the :first_name and a :middle_name" do
+      let(:fields) { { first_name: "JUAN Y MARIA", middle_name: "ELENA", last_name: "GARCIA" } }
+
+      it "makes the 'y' lowercase" do
+        expect(name).to have_attributes(first_name: "Juan y Maria", middle_name: "Elena", last_name: "Garcia")
+      end
+    end
+
+    context "with a particle at the start of an all-caps :first_name" do
+      let(:fields) { { first_name: "VAN ANH", last_name: "NGUYEN" } }
+
+      it "capitalizes the particle" do
+        expect(name).to have_attributes(first_name: "Van Anh", middle_name: nil, last_name: "Nguyen")
+      end
+    end
+
+    context "with a lowercase particle at the start of a mixed-case :first_name" do
+      let(:fields) { { first_name: "van Anh", last_name: "Nguyen" } }
+
+      it "keeps the particle as it is" do
+        expect(name).to have_attributes(first_name: "van Anh", middle_name: nil, last_name: "Nguyen")
       end
     end
   end
@@ -1370,7 +1426,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "JOAO PAULO", last_name: "Garcia e Souza" } }
 
       it "keeps the 'e' in the :last_name in lowercase" do
-        expect(name).to have_attributes(first_name: "Joao", middle_name: "Paulo", last_name: "Garcia e Souza")
+        expect(name).to have_attributes(first_name: "Joao Paulo", middle_name: nil, last_name: "Garcia e Souza")
       end
     end
 
@@ -1385,8 +1441,8 @@ RSpec.describe "Parsing separate fields into a Person Name" do
     context "when only two first names joined by 'Y' are in capitals" do
       let(:fields) { { first_name: "JUAN Y MARIA", last_name: "Garcia" } }
 
-      it "keeps the two first names apart" do
-        expect(name).to have_attributes(first_name: "Juan", middle_name: "y Maria", last_name: "Garcia", issues: [:multiple_people])
+      it "keeps the 'y' in lowercase" do
+        expect(name).to have_attributes(first_name: "Juan y Maria", middle_name: nil, last_name: "Garcia", issues: [:multiple_people])
       end
     end
   end

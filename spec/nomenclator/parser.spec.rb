@@ -146,6 +146,14 @@ RSpec.describe "Parsing text into a Person Name" do
       end
     end
 
+    context "with a middle name" do
+      let(:input) { "Mary Ann Smith" }
+
+      it "reads only the first word as the first name" do
+        expect(name).to have_attributes(first_name: "Mary", middle_name: "Ann", last_name: "Smith", name_suffix: nil)
+      end
+    end
+
     context "with an initial after a middle name" do
       let(:input) { "Mary Ann B. Smith" }
 

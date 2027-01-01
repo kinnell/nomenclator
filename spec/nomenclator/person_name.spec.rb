@@ -1004,6 +1004,30 @@ RSpec.describe Nomenclator::PersonName do
       end
     end
 
+    context "with a first name of two words" do
+      let(:name) { described_class.new(first_name: "Mary Ann", last_name: "Smith") }
+
+      it "uses the whole first name" do
+        expect(output).to eq("Mary Ann Smith")
+      end
+    end
+
+    context "with two words parsed from the :first_name field" do
+      let(:name) { Nomenclator.parse(first_name: "MARY ANN", last_name: "SMITH") }
+
+      it "uses the whole first name" do
+        expect(output).to eq("Mary Ann Smith")
+      end
+    end
+
+    context "with two words and a middle initial parsed from the :first_name field" do
+      let(:name) { Nomenclator.parse(first_name: "MARY ANN B", last_name: "SMITH") }
+
+      it "leaves out only the middle initial" do
+        expect(output).to eq("Mary Ann Smith")
+      end
+    end
+
     context "without a last name" do
       let(:name) { described_class.new(first_name: "William") }
 

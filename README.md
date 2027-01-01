@@ -43,6 +43,8 @@ name = Nomenclator.parse(first_name: "JOHN A", last_name: "SMITH JR")
 name.full_name      # => "John A. Smith Jr."
 ```
 
+A `first_name` field keeps all of its words except for middle initials, so "Mary Ann B" has the first name "Mary Ann" and the middle name "B.". Text has no such separation, so "Mary Ann Smith" has the first name "Mary" and the middle name "Ann".
+
 Use `parse_text` or `parse_fields` to accept only one of them, and `parse!` to raise a `Nomenclator::InvalidNameError` for a name that is not [valid](#validating).
 
 When the parts are already right, `PersonName.new` keeps them as they are instead of splitting them:

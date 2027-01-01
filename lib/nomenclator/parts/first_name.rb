@@ -3,17 +3,23 @@
 module Nomenclator
   module Parts
     class FirstName < Name
-      def value
-        @words.map { |word| capitalize_plain_word(word) }.join(" ")
-      end
-
       def without_missing_middle_name_codes
         remaining_words = @words.select { |word| leading?(word) || !word.missing_middle_name_code? }
 
         FirstName.new(remaining_words, name_text: @name_text)
       end
 
+      def separate_middle_initials
+        first_name_size = @words.index { |word| middle_initial?(word) } || size
+
+        [@words.take(first_name_size), @words.drop(first_name_size)]
+      end
+
       private
+
+      def middle_initial?(word)
+        !leading?(word) && !connects_names?(word) && word.single_initial?
+      end
 
       def uppercase_expected?(word)
         return super unless leading?(word)

@@ -38,6 +38,14 @@ RSpec.describe Nomenclator::Model do
       end
     end
 
+    context "when the first name column has two words" do
+      let(:account) { account_class.new(owner_fname: "MARY ANN", owner_lname: "SMITH") }
+
+      it "keeps both as the first name" do
+        expect(account.owner_name).to have_attributes(first_name: "Mary Ann", middle_name: nil, last_name: "Smith")
+      end
+    end
+
     context "when the record is saved and loaded" do
       let(:account) { account_class.create!(owner_name: "John Smith Jr.") }
       let(:saved_account) { account_class.find(account.id) }

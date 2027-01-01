@@ -152,7 +152,7 @@ module Nomenclator
     def separate_first_and_middle_name_words(first_name_field_words, middle_name_field_words)
       first_name = Parts::FirstName.new(first_name_field_words).without_missing_middle_name_codes
       first_name_words = first_name.separate_initials
-      return [first_name_words.take(1), first_name_words.drop(1)] if middle_name_field_words.empty?
+      return Parts::FirstName.new(first_name_words).separate_middle_initials if middle_name_field_words.empty?
 
       middle_name_words = Parts::MiddleName.new(middle_name_field_words).separate_initials
 
