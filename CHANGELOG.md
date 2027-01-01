@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.6.0] - 2027-01-01
+
 ### Added
 
 - More name formats: `informal_first_name`, `informal_short_name`, `informal_standard_name`, `standard_name`, `full_name_with_middle_initial`, `professional_name`, `abbreviated_name`, `citation_name`, `sorted_name`, `informal_sorted_name` and `informal_sorted_name_with_suffix`
