@@ -251,6 +251,14 @@ RSpec.describe Nomenclator::Model::PersonNameValidator do
         expect(person.errors.details).to eq(full_name: [{ error: :test_record }])
       end
     end
+
+    context "with a hash that has an unknown field" do
+      let(:person) { person_class.new(full_name: { maiden_name: "Smith" }) }
+
+      it "adds a :non_name_content error instead of raising an exception" do
+        expect(person.errors.details).to eq(full_name: [{ error: :non_name_content }])
+      end
+    end
   end
 
   describe "Validating a Person Name in a form object" do

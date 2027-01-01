@@ -10,7 +10,7 @@ module Nomenclator
       def find_issues(_attribute, value)
         return [] if value.nil?
 
-        person_name = value.is_a?(PersonName) ? value : Nomenclator.parse(value)
+        person_name = value.is_a?(PersonName) ? value : Nomenclator.parse_text(value)
         person_name.issues
       end
     end

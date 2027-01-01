@@ -3,8 +3,10 @@
 module Nomenclator
   class Configuration
     SINGLE_WORD_REGEXP = %r{\A[^[:space:],]+\z}
+    FORMAT_NAME_REGEXP = %r{\A[a-z][a-z0-9_]*\z}
 
     private_constant :SINGLE_WORD_REGEXP
+    private_constant :FORMAT_NAME_REGEXP
 
     def initialize(settings)
       @settings = settings
@@ -76,6 +78,50 @@ module Nomenclator
         @settings.particles.delete(key)
         @settings.removed_particles << key
       end
+    end
+
+    ############################################################################
+    ## Formats
+    ############################################################################
+
+    def add_formats(templates_by_name)
+      raise ArgumentError, "Expected a hash of formats, got: #{templates_by_name.class}" unless templates_by_name.respond_to?(:to_hash)
+
+      added_formats = templates_by_name.to_hash.to_h do |format_name, template|
+        validate_format_name!(format_name)
+        [format_name.to_sym, FormatTemplate.parse(template)]
+      end
+
+      formats = @settings.formats.merge(added_formats)
+      validator = FormatValidator.new(formats)
+      added_formats.each_key { |format_name| validator.validate!(format_name) }
+
+      @settings.formats = formats.freeze
+    end
+
+    def fallback_title
+      @settings.fallback_title
+    end
+
+    def fallback_title=(title)
+      raise ArgumentError, "Expected :fallback_title to be text or nil, got: #{title.inspect}" unless title.nil? || title.is_a?(String)
+
+      text = TextNormalizer.call(title)
+      @settings.fallback_title = text.empty? ? nil : text.freeze
+    end
+
+    ############################################################################
+    ## Privacy
+    ############################################################################
+
+    def filter_inspection
+      @settings.filter_inspection
+    end
+
+    def filter_inspection=(filtered)
+      raise ArgumentError, "Expected :filter_inspection to be true or false, got: #{filtered.inspect}" unless [true, false].include?(filtered)
+
+      @settings.filter_inspection = filtered
     end
 
     ############################################################################
@@ -153,6 +199,14 @@ module Nomenclator
     end
 
     private
+
+    def validate_format_name!(format_name)
+      raise ArgumentError, "Expected a format name such as badge_name, got: #{format_name.inspect}" unless format_name.to_s.match?(FORMAT_NAME_REGEXP)
+      return if Settings::DEFAULT_FORMATS.key?(format_name.to_sym)
+
+      name_taken = PersonName.method_defined?(format_name) || PersonName.private_method_defined?(format_name) || NameFormatter::VALUE_NAMES.include?(format_name.to_sym)
+      raise ArgumentError, "The format name is already used by PersonName: #{format_name}" if name_taken
+    end
 
     def subtract_formal_names(removed_names, from:)
       formal_names_by_preferred_name = from

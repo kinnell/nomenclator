@@ -267,6 +267,1276 @@ RSpec.describe Nomenclator::Configuration do
     end
   end
 
+  describe "#add_formats" do
+    let(:name) { Nomenclator.parse('Dr. William James "Bill" Carter Jr., MD') }
+
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with a default format" do
+      let(:formats) { { full_name: "%{first_name} %{last_name}" } }
+
+      it "replaces it" do
+        expect(name.full_name).to eq("William Carter")
+      end
+    end
+
+    context "with another default format" do
+      let(:formats) { { full_name: "%{first_name} %{last_name}" } }
+
+      it "keeps the others" do
+        expect(name.formal_name).to eq("Dr. William James Carter Jr.")
+      end
+    end
+
+    context "with the default format that #to_s uses" do
+      let(:formats) { { full_name: "%{first_name} %{last_name}" } }
+
+      it "changes #to_s too" do
+        expect(name.to_s).to eq("William Carter")
+      end
+    end
+
+    context "with a default format that has another name" do
+      let(:formats) { { sorted_name: "%{last_name}; %{first_name}" } }
+
+      it "changes it under both names" do
+        expect(name.sortable_name).to eq("Carter; William")
+      end
+    end
+
+    context "with a default format that others include" do
+      let(:formats) { { informal_first_name: "%{first_name}" } }
+
+      it "changes them too" do
+        expect(name.informal_sorted_name).to eq("Carter, William")
+      end
+    end
+
+    context "with another title for :salutation" do
+      let(:name) { Nomenclator.parse("William Carter") }
+      let(:formats) { { salutation: '%{titles || "Friend"} %{last_name}' } }
+
+      it "uses it when there is no title" do
+        expect(name.salutation).to eq("Friend Carter")
+      end
+    end
+
+    context "with periods in :initials" do
+      let(:formats) { { initials: "%{first_initial}.%{last_initial}." } }
+
+      it "keeps them" do
+        expect(name.initials).to eq("W.C.")
+      end
+    end
+
+    context "with periods in :initials and a :delimiter" do
+      let(:formats) { { initials: "%{first_initial}.%{last_initial}." } }
+
+      it "joins only the letters" do
+        expect(name.initials(delimiter: :spaces)).to eq("W C")
+      end
+    end
+
+    context "with a new format" do
+      let(:formats) { { badge_name: "%{informal_first_name} %{last_initial}., %{credentials}" } }
+
+      it "adds a method for it" do
+        expect(name.badge_name).to eq("Bill C., MD")
+      end
+
+      it "responds to the method" do
+        expect(name).to respond_to(:badge_name)
+      end
+
+      it "does not accept arguments" do
+        expect { name.badge_name(:short) }.to raise_error(NoMethodError, %r{badge_name})
+      end
+
+      it "does not accept nil as an argument" do
+        expect { name.badge_name(nil) }.to raise_error(NoMethodError, %r{badge_name})
+      end
+
+      it "still raises a NoMethodError exception for other methods" do
+        expect { name.maiden_name }.to raise_error(NoMethodError, %r{maiden_name})
+      end
+
+      it "does not respond to other methods" do
+        expect(name).not_to respond_to(:maiden_name)
+      end
+    end
+
+    context "when the configuration is reset" do
+      let(:formats) { { full_name: "%{last_name}", badge_name: "%{first_name}" } }
+
+      before { Nomenclator.reset_configuration! }
+
+      it "restores the default format" do
+        expect(name.full_name).to eq("William James Carter Jr.")
+      end
+
+      it "removes the new format" do
+        expect(name).not_to respond_to(:badge_name)
+      end
+    end
+
+    context "when more formats are added later" do
+      let(:formats) { { badge_name: "%{first_name}" } }
+
+      before { Nomenclator.configure { |config| config.add_formats(chart_name: "%{last_name}") } }
+
+      it "keeps the ones that were added before" do
+        expect(name).to have_attributes(badge_name: "William", chart_name: "Carter")
+      end
+    end
+
+    context "with a list loaded from YAML" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { YAML.safe_load("badge_name: ['%{first_name}', ' %{last_name}']") }
+
+      it "adds the format" do
+        expect(name.badge_name).to eq("Carter")
+      end
+    end
+
+    context "with a list that is changed later" do
+      let(:pieces) { ["%{first_name}", +" %{last_name}"] }
+      let(:formats) { { badge_name: pieces } }
+
+      before do
+        pieces.last << "!"
+        pieces << " (guest)"
+      end
+
+      it "keeps the original format" do
+        expect(name.badge_name).to eq("William Carter")
+      end
+    end
+
+    context "with text loaded from YAML" do
+      let(:formats) { YAML.safe_load("badge_name: '%{first_name} %{last_initial}.'") }
+
+      it "adds the format" do
+        expect(name.badge_name).to eq("William C.")
+      end
+    end
+
+    context "with part aliases" do
+      let(:formats) { { badge_name: "%{given} %{surname} %{suffix}" } }
+
+      it "prints the parts" do
+        expect(name.badge_name).to eq("William Carter Jr.")
+      end
+    end
+
+    context "with the alias of a part that holds a list" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter", credentials: %w[MD PhD]) }
+      let(:formats) { { badge_name: "%{last_name}, %{title_suffix}" } }
+
+      it "joins the list" do
+        expect(name.badge_name).to eq("Carter, MD, PhD")
+      end
+    end
+
+    context "with the other names of formats" do
+      let(:formats) { { badge_name: "%{first_name_and_last_name} / %{preferred_name_and_last_name} / %{sortable_name} / %{to_s}" } }
+
+      it "prints the formats" do
+        expect(name.badge_name).to eq("William Carter / Bill Carter / Carter, William James, Jr. / William James Carter Jr.")
+      end
+    end
+
+    context "with every kind of initial" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "Mary Ann", middle_name: "Jane Kay", last_name: "Smith") }
+      let(:formats) { { badge_name: "%{first_initial}/%{first_initials}/%{middle_initial}/%{middle_initials}/%{last_initial}" } }
+
+      it "prints each of them" do
+        expect(name.badge_name).to eq("M/MA/J/JK/S")
+      end
+    end
+
+    context "with :name_suffix_without_period" do
+      let(:formats) { { badge_name: "%{last_name} %{name_suffix_without_period}" } }
+
+      it "prints the suffix without its period" do
+        expect(name.badge_name).to eq("Carter Jr")
+      end
+    end
+
+    context "with a new format inside another" do
+      let(:formats) { { door_name: "%{titles} %{badge_name}", badge_name: "%{first_name}" } }
+
+      it "prints both" do
+        expect(name.door_name).to eq("Dr. William")
+      end
+    end
+
+    context "with the same format twice" do
+      let(:formats) { { badge_name: "%{standard_name} (%{standard_name})" } }
+
+      it "prints it twice" do
+        expect(name.badge_name).to eq("William Carter (William Carter)")
+      end
+    end
+
+    context "with many formats that each include the two before them" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:later_formats) { (3..30).to_h { |number| [:"badge#{number}", "%{badge#{number - 1} || badge#{number - 2}}"] } }
+      let(:formats) { { badge1: "%{first_name}", badge2: "%{badge1}", **later_formats } }
+
+      it "prints the last one in less than half a second" do
+        expect { name.badge30 }.to finish_within_seconds(0.5)
+      end
+
+      it "adds them again in less than half a second" do
+        expect { Nomenclator.configure { |config| config.add_formats(formats) } }.to finish_within_seconds(0.5)
+      end
+
+      it "prints the part" do
+        expect(name.badge30).to eq("William")
+      end
+    end
+
+    context "with several parts to choose from" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", middle_name: "James") }
+      let(:formats) { { badge_name: "%{preferred_name || middle_name || first_name}" } }
+
+      it "prints the first one that is present" do
+        expect(name.badge_name).to eq("James")
+      end
+    end
+
+    context "without spaces around the choices" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: '%{preferred_name||first_name||"Guest"} %{last_name}' } }
+
+      it "reads them the same way" do
+        expect(name.badge_name).to eq("Guest Carter")
+      end
+    end
+
+    context "with text in quotes after a separator" do
+      let(:formats) { { badge_name: ["%{informal_first_name}", " %{last_initial}.", ', %{credentials || "Visitor"}'] } }
+
+      it "prints the part when it is present" do
+        expect(name.badge_name).to eq("Bill C., MD")
+      end
+
+      context "without the part" do
+        let(:name) { Nomenclator.parse("William Carter") }
+
+        it "prints the text" do
+          expect(name.badge_name).to eq("William C., Visitor")
+        end
+      end
+    end
+
+    context "with curly braces in the text in quotes" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: '%{first_name} %{preferred_name || "Guest {unverified}"}' } }
+
+      it "prints them" do
+        expect(name.badge_name).to eq("William Guest {unverified}")
+      end
+    end
+
+    context "with one curly brace in the text in quotes" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: '%{first_name} %{preferred_name || ":}"} %{last_name || "{"}' } }
+
+      it "does not need its pair" do
+        expect(name.badge_name).to eq("William :} {")
+      end
+    end
+
+    context "with text in quotes and none of the parts" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: '%{first_name || "Guest"}' } }
+
+      it "prints the text" do
+        expect(name.badge_name).to eq("Guest")
+      end
+    end
+  end
+
+  describe "#fallback_title=" do
+    let(:name) { Nomenclator.parse("William Carter") }
+
+    context "without any configuration" do
+      it "is 'Mx.'" do
+        expect(Nomenclator.configuration.fallback_title).to eq("Mx.")
+      end
+    end
+
+    context "with another title" do
+      before { Nomenclator.configure { |config| config.fallback_title = "Friend" } }
+
+      it "sets the title" do
+        expect(Nomenclator.configuration.fallback_title).to eq("Friend")
+      end
+
+      it "uses it in the salutation" do
+        expect(name.salutation).to eq("Friend Carter")
+      end
+
+      it "leaves it out of the formal name" do
+        expect(name.formal_name).to eq("William Carter")
+      end
+
+      context "with a name that has a title" do
+        let(:name) { Nomenclator.parse("Dr. William Carter") }
+
+        it "uses the title of the name" do
+          expect(name.salutation).to eq("Dr. Carter")
+        end
+      end
+
+      context "without a last name" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+
+        it "does not return the title alone" do
+          expect(name.salutation).to eq("")
+        end
+      end
+
+      context "when the configuration is reset" do
+        before { Nomenclator.reset_configuration! }
+
+        it "goes back to 'Mx.'" do
+          expect(name.salutation).to eq("Mx. Carter")
+        end
+      end
+    end
+
+    context "with several words and extra spaces" do
+      before { Nomenclator.configure { |config| config.fallback_title = " Dear  Friend " } }
+
+      it "cleans up the text" do
+        expect(name.salutation).to eq("Dear Friend Carter")
+      end
+    end
+
+    context "with nil" do
+      before { Nomenclator.configure { |config| config.fallback_title = nil } }
+
+      it "uses only the last name" do
+        expect(name.salutation).to eq("Carter")
+      end
+    end
+
+    context "with blank text" do
+      before { Nomenclator.configure { |config| config.fallback_title = " " } }
+
+      it "sets the title to nil" do
+        expect(Nomenclator.configuration.fallback_title).to be_nil
+      end
+
+      it "uses only the last name" do
+        expect(name.salutation).to eq("Carter")
+      end
+    end
+
+    context "with a number" do
+      let(:output) { Nomenclator.configure { |config| config.fallback_title = 1 } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected :fallback_title to be text or nil, got: 1")
+      end
+    end
+
+    context "when the text is changed later" do
+      let(:title) { +"Friend" }
+
+      before do
+        Nomenclator.configure { |config| config.fallback_title = title }
+        title << "s"
+      end
+
+      it "keeps the original title" do
+        expect(Nomenclator.configuration.fallback_title).to eq("Friend")
+      end
+
+      it "freezes the title" do
+        expect(Nomenclator.configuration.fallback_title).to be_frozen
+      end
+    end
+
+    context "with :fallback_title in another format" do
+      before do
+        Nomenclator.configure do |config|
+          config.fallback_title = "Friend"
+          config.add_formats(badge_name: "%{titles || fallback_title} %{first_name}")
+        end
+      end
+
+      it "prints it there too" do
+        expect(name.badge_name).to eq("Friend William")
+      end
+    end
+  end
+
+  describe "#filter_inspection=" do
+    context "without any configuration" do
+      it "is false" do
+        expect(Nomenclator.configuration.filter_inspection).to be(false)
+      end
+    end
+
+    context "with true" do
+      let(:name) { Nomenclator.parse("John Smith") }
+
+      before { Nomenclator.configure { |config| config.filter_inspection = true } }
+
+      it "sets the option" do
+        expect(Nomenclator.configuration.filter_inspection).to be(true)
+      end
+
+      it "hides the name" do
+        expect(name.inspect).to eq("#<PersonName [FILTERED]>")
+      end
+
+      context "when it is set to false again" do
+        before { Nomenclator.configure { |config| config.filter_inspection = false } }
+
+        it "shows the name" do
+          expect(name.inspect).to eq('#<PersonName first_name: "John", last_name: "Smith">')
+        end
+      end
+    end
+
+    context "with nil" do
+      let(:output) { Nomenclator.configure { |config| config.filter_inspection = nil } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected :filter_inspection to be true or false, got: nil")
+      end
+    end
+
+    context "with text" do
+      let(:output) { Nomenclator.configure { |config| config.filter_inspection = "false" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Expected :filter_inspection to be true or false, got: "false"')
+      end
+    end
+  end
+
+  describe "Avoiding double periods" do
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with a period after a title" do
+      let(:formats) { { badge_name: "%{titles || fallback_title}. %{last_name}" } }
+
+      context "when the title ends with a period" do
+        let(:name) { Nomenclator.parse("Dr. William Carter") }
+
+        it "prints one period" do
+          expect(name.badge_name).to eq("Dr. Carter")
+        end
+      end
+
+      context "when the title does not end with a period" do
+        let(:name) { Nomenclator.parse("Miss Ann Carter") }
+
+        it "prints the period from the format" do
+          expect(name.badge_name).to eq("Miss. Carter")
+        end
+      end
+
+      context "when the :fallback_title ends with a period" do
+        let(:name) { Nomenclator.parse("William Carter") }
+
+        it "prints one period" do
+          expect(name.badge_name).to eq("Mx. Carter")
+        end
+      end
+    end
+
+    context "with a period and a bracket after a suffix that ends with a period" do
+      let(:name) { Nomenclator.parse("William Carter Jr.") }
+      let(:formats) { { badge_name: "%{last_name} (%{name_suffix}.)" } }
+
+      it "prints one period and keeps the bracket" do
+        expect(name.badge_name).to eq("Carter (Jr.)")
+      end
+    end
+
+    context "with only a bracket after a suffix that ends with a period" do
+      let(:name) { Nomenclator.parse("William Carter Jr.") }
+      let(:formats) { { badge_name: "%{last_name} (%{name_suffix})" } }
+
+      it "keeps the period of the suffix" do
+        expect(name.badge_name).to eq("Carter (Jr.)")
+      end
+    end
+
+    context "with a period at the start of a piece after a title that ends with one" do
+      let(:name) { Nomenclator.parse("Dr. William Carter") }
+      let(:formats) { { badge_name: ["%{titles}", ". %{last_name}"] } }
+
+      it "prints one period" do
+        expect(name.badge_name).to eq("Dr. Carter")
+      end
+    end
+
+    context "with a period at the start of a piece after a title that does not end with one" do
+      let(:name) { Nomenclator.parse("Miss Ann Carter") }
+      let(:formats) { { badge_name: ["%{titles}", ". %{last_name}"] } }
+
+      it "prints the period from the format" do
+        expect(name.badge_name).to eq("Miss. Carter")
+      end
+    end
+
+    context "with a period in the last piece after a suffix that ends with one" do
+      let(:name) { Nomenclator.parse("William Carter Jr.") }
+      let(:formats) { { badge_name: ["%{last_name}", " %{name_suffix}", "."] } }
+
+      it "prints one period" do
+        expect(name.badge_name).to eq("Carter Jr.")
+      end
+    end
+
+    context "with a period at the end of the format" do
+      let(:name) { Nomenclator.parse("William Carter Jr.") }
+      let(:formats) { { badge_name: "%{full_name}." } }
+
+      it "prints one period" do
+        expect(name.badge_name).to eq("William Carter Jr.")
+      end
+    end
+  end
+
+  describe "Printing a format that is a single text" do
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with a missing part" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: "%{last_name}, %{first_name} (guest)" } }
+
+      it "leaves only the part blank" do
+        expect(name.badge_name).to eq("Carter,  (guest)")
+      end
+    end
+
+    context "with brackets and quotation marks around missing parts" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: %q(%{last_name} "%{preferred_name}" (%{first_name}) '%{middle_name}') } }
+
+      it "keeps them" do
+        expect(name.badge_name).to eq(%q(Carter "" () ''))
+      end
+    end
+
+    context "with a period after a missing part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: "%{first_name} %{middle_initial}. %{last_name}" } }
+
+      it "keeps the period" do
+        expect(name.badge_name).to eq("William . Carter")
+      end
+    end
+
+    context "with text around the parts of a blank name" do
+      let(:name) { Nomenclator::PersonName.new }
+      let(:formats) { { badge_name: "Attn: %{last_name}, Patient" } }
+
+      it "prints the text" do
+        expect(name.badge_name).to eq("Attn: , Patient")
+      end
+    end
+
+    context "with only the :fallback_title" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: "%{titles || fallback_title} %{last_name}" } }
+
+      it "prints it" do
+        expect(name.badge_name).to eq("Mx. ")
+      end
+    end
+
+    context "with curly braces around a part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: "%{last_name} {%{first_name}}" } }
+
+      it "prints both braces" do
+        expect(name.badge_name).to eq("Carter {William}")
+      end
+    end
+
+    context "with curly braces around text without a part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: "%{first_name} {{VIP}} %{last_name}" } }
+
+      it "prints the braces as text" do
+        expect(name.badge_name).to eq("William {{VIP}} Carter")
+      end
+    end
+
+    context "with a percent sign before a part and curly braces after it" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: "100%%{first_name}{VIP}" } }
+
+      it "prints them as text" do
+        expect(name.badge_name).to eq("100%William{VIP}")
+      end
+    end
+
+    context "with several lines" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: "%{first_name}\n%{last_name}\n" } }
+
+      it "keeps the line breaks" do
+        expect(name.badge_name).to eq("William\nCarter\n")
+      end
+    end
+  end
+
+  describe "Printing a format that is a list" do
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with every part present" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", preferred_name: "Bill", middle_name: "James", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{first_name}", ' "%{preferred_name}"', " (%{middle_name})", " %{last_name}"] } }
+
+      it "prints every piece" do
+        expect(name.badge_name).to eq('William "Bill" (James) Carter')
+      end
+    end
+
+    context "with missing parts in quotation marks and brackets" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{first_name}", ' "%{preferred_name}"', " (%{middle_name})", " %{last_name}"] } }
+
+      it "leaves out the pieces" do
+        expect(name.badge_name).to eq("William Carter")
+      end
+    end
+
+    context "with text and a missing part in the same piece" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", " (middle name %{middle_name}, guest)", " %{first_name}"] } }
+
+      it "leaves out the text too" do
+        expect(name.badge_name).to eq("Carter William")
+      end
+    end
+
+    context "with one of two parts in a piece missing" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", " (%{first_name} %{middle_name})"] } }
+
+      it "leaves out the piece" do
+        expect(name.badge_name).to eq("Carter")
+      end
+    end
+
+    context "with a format in brackets and one of its parts missing" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter", credentials: ["MD"]) }
+      let(:formats) { { badge_name: ["%{credentials}", " (%{standard_name})"] } }
+
+      it "prints the rest of the format" do
+        expect(name.badge_name).to eq("MD (Carter)")
+      end
+    end
+
+    context "with a format in brackets and all of its parts missing" do
+      let(:name) { Nomenclator::PersonName.new(credentials: ["MD"]) }
+      let(:formats) { { badge_name: ["%{credentials}", " (%{standard_name})"] } }
+
+      it "leaves out the brackets" do
+        expect(name.badge_name).to eq("MD")
+      end
+    end
+
+    context "with a label in front of each part" do
+      let(:formats) { { badge_name: ["First: %{first_name}", ", Last: %{last_name}"] } }
+
+      context "with both parts" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+
+        it "prints both labels" do
+          expect(name.badge_name).to eq("First: William, Last: Carter")
+        end
+      end
+
+      context "without the first part" do
+        let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+
+        it "prints the label of the other part" do
+          expect(name.badge_name).to eq("Last: Carter")
+        end
+      end
+
+      context "without the last part" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+
+        it "prints the label of the other part" do
+          expect(name.badge_name).to eq("First: William")
+        end
+      end
+    end
+
+    context "with a possessive in the piece of a missing part" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", " '%{first_name}'s parents' chart'"] } }
+
+      it "leaves out the whole piece" do
+        expect(name.badge_name).to eq("Carter")
+      end
+    end
+
+    context "with a single piece" do
+      let(:formats) { { badge_name: ["%{last_name}, %{first_name}"] } }
+
+      context "with both parts" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+
+        it "prints it" do
+          expect(name.badge_name).to eq("Carter, William")
+        end
+      end
+
+      context "without one of the parts" do
+        let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+
+        it "returns empty text" do
+          expect(name.badge_name).to eq("")
+        end
+      end
+    end
+  end
+
+  describe "Separating the pieces of a list" do
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with the first piece missing" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{first_name}"] } }
+
+      it "leaves out the separator of the next one" do
+        expect(name.badge_name).to eq("William")
+      end
+    end
+
+    context "with the first two pieces missing" do
+      let(:name) { Nomenclator::PersonName.new(name_suffix: "Jr.") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{first_name}", " - %{name_suffix}"] } }
+
+      it "leaves out the separator of the next one" do
+        expect(name.badge_name).to eq("Jr.")
+      end
+    end
+
+    context "with punctuation before a missing part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{middle_name}", " %{first_name}"] } }
+
+      it "keeps the punctuation instead of the space" do
+        expect(name.badge_name).to eq("Carter, William")
+      end
+    end
+
+    context "with punctuation after a missing part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", " %{middle_name}", " - %{first_name}"] } }
+
+      it "keeps the punctuation instead of the space" do
+        expect(name.badge_name).to eq("Carter - William")
+      end
+    end
+
+    context "with different punctuation on each side of a missing part" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{middle_name}", " - %{first_name}"] } }
+
+      it "keeps the first one" do
+        expect(name.badge_name).to eq("Carter, William")
+      end
+    end
+
+    context "with a space before a missing part and nothing after it" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", " %{middle_name}", "%{first_name}"] } }
+
+      it "keeps the space" do
+        expect(name.badge_name).to eq("Carter William")
+      end
+    end
+
+    context "with punctuation before a missing part and two parts after it" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter", name_suffix: "Jr.") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{middle_name}", " %{first_name}", " %{name_suffix}"] } }
+
+      it "uses the punctuation once" do
+        expect(name.badge_name).to eq("Carter, William Jr.")
+      end
+    end
+
+    context "with every kind of separator" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: ["%{last_name}", " ,.;:&/|·•-–—\u00A0%{first_name}"] } }
+
+      it "leaves them out after a missing first piece" do
+        expect(name.badge_name).to eq("William")
+      end
+    end
+
+    context "with a symbol that is not a separator" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: ["%{last_name}", " #%{first_name}"] } }
+
+      it "keeps it with its part" do
+        expect(name.badge_name).to eq("#William")
+      end
+    end
+
+    context "with punctuation at the start of the first piece" do
+      let(:formats) { { badge_name: ["- %{first_name}", " %{last_name}"] } }
+
+      context "with its part" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+
+        it "prints it" do
+          expect(name.badge_name).to eq("- William Carter")
+        end
+      end
+
+      context "without its part" do
+        let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+
+        it "leaves it out" do
+          expect(name.badge_name).to eq("Carter")
+        end
+      end
+    end
+
+    context "with separators in their own pieces" do
+      let(:formats) { { badge_name: ["%{last_name}", ",", " ", "%{first_name}"] } }
+
+      context "with both parts" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William", last_name: "Carter") }
+
+        it "prints them between the parts" do
+          expect(name.badge_name).to eq("Carter, William")
+        end
+      end
+
+      context "without the first part" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+
+        it "leaves them out" do
+          expect(name.badge_name).to eq("William")
+        end
+      end
+
+      context "without the last part" do
+        let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+
+        it "leaves them out" do
+          expect(name.badge_name).to eq("Carter")
+        end
+      end
+    end
+  end
+
+  describe "Keeping the text of a list that has no part" do
+    before { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with the part before it missing" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{first_name}", " (guest)", " %{last_name}"] } }
+
+      it "prints the text" do
+        expect(name.badge_name).to eq("(guest) Carter")
+      end
+    end
+
+    context "with the part after it missing" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: ["%{first_name}", " (guest)", " %{last_name}"] } }
+
+      it "prints the text" do
+        expect(name.badge_name).to eq("William (guest)")
+      end
+    end
+
+    context "with punctuation in the missing piece before it" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{last_name}", ", %{first_name}", " (guest)"] } }
+
+      it "does not add the punctuation to the text" do
+        expect(name.badge_name).to eq("Carter (guest)")
+      end
+    end
+
+    context "with text before the first part and after the last one" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["Attn:", " %{first_name}", ", %{last_name}", ", Patient"] } }
+
+      it "uses the first separator after the text at the start" do
+        expect(name.badge_name).to eq("Attn: Carter, Patient")
+      end
+    end
+
+    context "with a period at the end" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { badge_name: ["%{first_name}", ", %{last_name}", "."] } }
+
+      it "prints the period" do
+        expect(name.badge_name).to eq("William.")
+      end
+    end
+
+    context "with a blank name" do
+      let(:name) { Nomenclator::PersonName.new }
+      let(:formats) { { badge_name: ["Attn:", " %{first_name}", " %{last_name}", ", Patient"] } }
+
+      it "returns empty text" do
+        expect(name.badge_name).to eq("")
+      end
+    end
+
+    context "with a part that is only in a piece that is left out" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["Attn:", " %{first_name} %{last_name}"] } }
+
+      it "returns empty text" do
+        expect(name.badge_name).to eq("")
+      end
+    end
+
+    context "with only text in quotes for the missing parts" do
+      let(:name) { Nomenclator::PersonName.new }
+      let(:formats) { { badge_name: ['%{first_name || "Guest"}', " %{last_name}"] } }
+
+      it "returns empty text" do
+        expect(name.badge_name).to eq("")
+      end
+    end
+
+    context "with a format that has only text in quotes for its missing part" do
+      let(:formats) { { greeting: '%{first_name || "Guest"}', badge_name: ["%{greeting}", " %{last_name}"] } }
+
+      context "with a blank name" do
+        let(:name) { Nomenclator::PersonName.new }
+
+        it "returns empty text" do
+          expect(name.badge_name).to eq("")
+        end
+      end
+
+      context "with the other part" do
+        let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+
+        it "prints the text with it" do
+          expect(name.badge_name).to eq("Guest Carter")
+        end
+      end
+
+      context "with the part of the format" do
+        let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+
+        it "prints the part" do
+          expect(name.badge_name).to eq("William")
+        end
+      end
+    end
+
+    context "with a format inside another that has only text in quotes for its missing part" do
+      let(:name) { Nomenclator::PersonName.new }
+      let(:formats) { { greeting: '%{first_name || "Guest"}', door_name: "Room of %{greeting}", badge_name: ["%{door_name}", " %{last_name}"] } }
+
+      it "returns empty text" do
+        expect(name.badge_name).to eq("")
+      end
+    end
+
+    context "with a format that has only the :fallback_title" do
+      let(:name) { Nomenclator::PersonName.new(first_name: "William") }
+      let(:formats) { { greeting: "%{titles || fallback_title}", badge_name: ["%{greeting}", " %{last_name}"] } }
+
+      it "returns empty text" do
+        expect(name.badge_name).to eq("")
+      end
+    end
+
+    context "with a list that includes another list with one of its parts" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["(%{standard_name})", ", %{credentials}"] } }
+
+      it "prints the part" do
+        expect(name.badge_name).to eq("(Carter)")
+      end
+    end
+
+    context "with the :fallback_title and a piece that is left out" do
+      let(:name) { Nomenclator::PersonName.new(last_name: "Carter") }
+      let(:formats) { { badge_name: ["%{titles || fallback_title}", " %{first_name}", " (%{last_name})"] } }
+
+      it "prints the title with the other part" do
+        expect(name.badge_name).to eq("Mx. (Carter)")
+      end
+    end
+  end
+
+  describe "Rejecting invalid formats" do
+    let(:output) { Nomenclator.configure { |config| config.add_formats(formats) } }
+
+    context "with nil" do
+      let(:formats) { nil }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected a hash of formats, got: NilClass")
+      end
+    end
+
+    context "with a symbol as the format" do
+      let(:formats) { { badge_name: :first_name } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected a format as text or a list of texts, got: :first_name")
+      end
+    end
+
+    context "with a symbol in a list" do
+      let(:formats) { { badge_name: ["%{first_name}", :last_name] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Expected a format as text or a list of texts, got: ["%{first_name}", :last_name]')
+      end
+    end
+
+    context "with a list inside a list" do
+      let(:formats) { { badge_name: ["%{first_name}", [" %{last_name}"]] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Expected a format as text or a list of texts, got: ["%{first_name}", [" %{last_name}"]]')
+      end
+    end
+
+    context "with an empty list" do
+      let(:formats) { { badge_name: [] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected a placeholder such as %{first_name} in the format: []")
+      end
+    end
+
+    context "with a list without a placeholder" do
+      let(:formats) { { badge_name: ["first_name", " last_name"] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Expected a placeholder such as %{first_name} in the format: ["first_name", " last_name"]')
+      end
+    end
+
+    context "with an invalid placeholder in the second piece of a list" do
+      let(:formats) { { badge_name: ["%{first_name}", " %{}"] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Invalid placeholder %{} in the format: %{}")
+      end
+    end
+
+    context "with curly braces that open and close in different pieces of a list" do
+      let(:formats) { { badge_name: ["{%{first_name}", " %{last_name}}"] } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: {%{first_name}")
+      end
+    end
+
+    context "with an unknown name in a list" do
+      let(:formats) { { badge_name: ["%{first_name}", " %{maiden_name}", " (%{maiden_name})"] } }
+
+      it "raises an ArgumentError exception that lists it once" do
+        expect { output }.to raise_error(ArgumentError, "Unknown names in the format badge_name: maiden_name")
+      end
+    end
+
+    context "with an invalid placeholder before a period" do
+      let(:formats) { { badge_name: "%{}. %{last_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Invalid placeholder %{} in the format: %{}. %{last_name}")
+      end
+    end
+
+    context "without a placeholder" do
+      let(:formats) { { badge_name: "first_name" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected a placeholder such as %{first_name} in the format: first_name")
+      end
+    end
+
+    context "with an empty placeholder" do
+      let(:formats) { { badge_name: "%{}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Invalid placeholder %{} in the format: %{}")
+      end
+    end
+
+    context "with only text in quotes in a placeholder" do
+      let(:formats) { { badge_name: '%{"Guest"}' } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Invalid placeholder %{"Guest"} in the format: %{"Guest"}')
+      end
+    end
+
+    context "with an unmatched brace between placeholders" do
+      let(:formats) { { badge_name: "%{first_name} } %{last_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: %{first_name} } %{last_name}")
+      end
+    end
+
+    context "with an unmatched brace at the end" do
+      let(:formats) { { badge_name: "%{first_name} %{last_name" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: %{first_name} %{last_name")
+      end
+    end
+
+    context "with a curly brace that is never closed" do
+      let(:formats) { { badge_name: "%{first_name} {VIP" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: %{first_name} {VIP")
+      end
+    end
+
+    context "with curly braces in the wrong order" do
+      let(:formats) { { badge_name: "%{first_name} }VIP{" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: %{first_name} }VIP{")
+      end
+    end
+
+    context "with curly braces inside a placeholder" do
+      let(:formats) { { badge_name: "%{first_name} %{last_name {VIP}}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unmatched brace in the format: %{first_name} %{last_name {VIP}}")
+      end
+    end
+
+    context "with a quotation mark that is not closed in a placeholder" do
+      let(:formats) { { badge_name: '%{first_name || "Guest}' } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Invalid placeholder %{first_name || "Guest} in the format: %{first_name || "Guest}')
+      end
+    end
+
+    context "with an unknown name in a placeholder" do
+      let(:formats) { { badge_name: "%{first_name} %{maiden_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unknown names in the format badge_name: maiden_name")
+      end
+    end
+
+    context "with the same unknown name in two placeholders" do
+      let(:formats) { { badge_name: "%{maiden_name} (%{maiden_name})" } }
+
+      it "raises an ArgumentError exception that lists it once" do
+        expect { output }.to raise_error(ArgumentError, "Unknown names in the format badge_name: maiden_name")
+      end
+    end
+
+    context "with a format that includes itself" do
+      let(:formats) { { badge_name: "%{badge_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format includes itself: badge_name > badge_name")
+      end
+    end
+
+    context "with two formats that include each other" do
+      let(:formats) { { badge_name: "%{door_name}", door_name: "%{badge_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format includes itself: badge_name > door_name > badge_name")
+      end
+    end
+
+    context "with a default format that includes itself under its other name" do
+      let(:formats) { { sorted_name: "%{sortable_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format includes itself: sorted_name > sorted_name")
+      end
+    end
+
+    context "with a default format that includes itself through another" do
+      let(:formats) { { informal_first_name: "%{informal_standard_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format includes itself: informal_first_name > informal_standard_name > informal_first_name")
+      end
+    end
+
+    context "with a space in the format name" do
+      let(:formats) { { "badge name" => "%{first_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, 'Expected a format name such as badge_name, got: "badge name"')
+      end
+    end
+
+    context "with the name of a part" do
+      let(:formats) { { last_name: "%{first_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format name is already used by PersonName: last_name")
+      end
+    end
+
+    context "with the name of a public method" do
+      let(:formats) { { match_key: "%{first_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format name is already used by PersonName: match_key")
+      end
+    end
+
+    context "with the name of a private method" do
+      let(:formats) { { format: "%{first_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format name is already used by PersonName: format")
+      end
+    end
+
+    context "with the name of a value that is only for formats" do
+      let(:formats) { { name_suffix_without_period: "%{first_name}" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "The format name is already used by PersonName: name_suffix_without_period")
+      end
+    end
+
+    context "when the ArgumentError exception is rescued" do
+      let(:name) { Nomenclator.parse("William Carter") }
+
+      before do
+        Nomenclator.configure { |config| config.add_formats(full_name: "%{last_name}", badge_name: "%{maiden_name}") }
+      rescue ArgumentError
+        nil
+      end
+
+      it "keeps the formats as they were" do
+        expect(name.full_name).to eq("William Carter")
+      end
+    end
+  end
+
   describe "#add_flagged_phrases" do
     context "with a new test record word" do
       let(:input) { "QATEAM Smith" }

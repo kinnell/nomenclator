@@ -351,6 +351,144 @@ RSpec.describe Nomenclator::PersonName do
     end
   end
 
+  describe "Keeping each initial in one piece" do
+    context "with a Greek letter that keeps its accents as a capital" do
+      let(:name) { described_class.new(first_name: "ΐωάννα", middle_name: "ΐωάννα", last_name: "ΐωάννα") }
+
+      it "keeps the accents in :initials" do
+        expect(name.initials).to eq("\u0399\u0308\u0301\u0399\u0308\u0301\u0399\u0308\u0301")
+      end
+
+      it "adds the periods after the accents" do
+        expect(name.initials(delimiter: :dots)).to eq("\u0399\u0308\u0301.\u0399\u0308\u0301.\u0399\u0308\u0301.")
+      end
+
+      it "keeps the accents in single initials" do
+        expect(name).to have_attributes(first_initial: "\u0399\u0308\u0301", middle_initial: "\u0399\u0308\u0301", last_initial: "\u0399\u0308\u0301")
+      end
+
+      it "keeps the accents in formats" do
+        expect(name.format_as("%{first_initial} %{middle_initial} %{last_initial}")).to eq("\u0399\u0308\u0301 \u0399\u0308\u0301 \u0399\u0308\u0301")
+      end
+    end
+
+    context "with an accent that is a separate character" do
+      let(:name) { described_class.new(first_name: "\u0399\u0308\u0301\u03A9\u0386\u039D\u039D\u0391", last_name: "Smith") }
+
+      it "keeps the accent in single initials" do
+        expect(name.first_initial).to eq("\u03AA\u0301")
+      end
+
+      it "adds the period after the accent" do
+        expect(name.initials(delimiter: :dots)).to eq("\u03AA\u0301.S.")
+      end
+    end
+
+    context "with an accent that is a separate character on a Latin letter" do
+      let(:name) { described_class.new(first_name: "J\u030Cane", last_name: "Smith") }
+
+      it "removes the accent" do
+        expect(name.initials(delimiter: :dots)).to eq("J.S.")
+      end
+    end
+
+    context "with a letter that is two letters as a capital" do
+      let(:name) { described_class.new(first_name: "ßeta", last_name: "Carter") }
+
+      it "returns only the first one in :initials" do
+        expect(name.initials).to eq("SC")
+      end
+
+      it "adds one period for it" do
+        expect(name.initials(delimiter: :dots)).to eq("S.C.")
+      end
+    end
+
+    context "with a vowel sign after the first letter" do
+      let(:name) { described_class.new(first_name: "किरण", last_name: "शर्मा") }
+
+      it "returns only the letter" do
+        expect(name.initials(delimiter: :dots)).to eq("क.श.")
+      end
+    end
+  end
+
+  describe "#first_initial" do
+    let(:output) { name.first_initial }
+
+    it "returns the first letter of the first name" do
+      expect(output).to eq("J")
+    end
+
+    context "with a first name of two words" do
+      let(:name) { described_class.new(first_name: "Mary Ann", last_name: "Smith") }
+
+      it "returns only the first letter" do
+        expect(output).to eq("M")
+      end
+    end
+
+    context "without a first name" do
+      let(:name) { described_class.new(last_name: "Smith") }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+  end
+
+  describe "#first_initials" do
+    let(:output) { name.first_initials }
+
+    context "with a first name of two words" do
+      let(:name) { described_class.new(first_name: "Mary Ann", last_name: "Smith") }
+
+      it "returns a letter for each word" do
+        expect(output).to eq("MA")
+      end
+    end
+
+    context "with a hyphenated first name" do
+      let(:name) { described_class.new(first_name: "Mary-Kate", last_name: "Smith") }
+
+      it "returns a letter for each side of the hyphen" do
+        expect(output).to eq("MK")
+      end
+    end
+
+    context "without a first name" do
+      let(:name) { described_class.new(last_name: "Smith") }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+  end
+
+  describe "#last_initial" do
+    let(:output) { name.last_initial }
+
+    it "returns the first letter of the last name" do
+      expect(output).to eq("S")
+    end
+
+    context "with a last name of several words" do
+      let(:name) { described_class.new(first_name: "Maria", last_name: "de la Cruz") }
+
+      it "returns only the first letter as a capital" do
+        expect(output).to eq("D")
+      end
+    end
+
+    context "without a last name" do
+      let(:name) { described_class.new(first_name: "John") }
+
+      it "returns nil" do
+        expect(output).to be_nil
+      end
+    end
+  end
+
   describe "#middle_initial" do
     let(:output) { name.middle_initial }
 
@@ -662,6 +800,10 @@ RSpec.describe Nomenclator::PersonName do
       it "returns empty text in UTF-8" do
         expect(name.full_name).to eq("").and have_attributes(encoding: Encoding::UTF_8)
       end
+
+      it "returns text that can be changed" do
+        expect(name.full_name).not_to be_frozen
+      end
     end
   end
 
@@ -674,15 +816,15 @@ RSpec.describe Nomenclator::PersonName do
   describe "#formal_name" do
     let(:output) { name.formal_name }
 
-    it "adds the titles and credentials" do
-      expect(output).to eq("Dr. John Andrew Smith Jr., MD")
+    it "adds the titles without the credentials" do
+      expect(output).to eq("Dr. John Andrew Smith Jr.")
     end
 
-    context "with several credentials" do
-      let(:name) { described_class.new(first_name: "Ann", last_name: "Lee", credentials: %w[MD PhD]) }
+    context "with several titles" do
+      let(:name) { described_class.new(titles: ["Prof.", "Dr."], first_name: "Ann", last_name: "Lee") }
 
-      it "separates them with commas" do
-        expect(output).to eq("Ann Lee, MD, PhD")
+      it "separates them with spaces" do
+        expect(output).to eq("Prof. Dr. Ann Lee")
       end
     end
 
@@ -691,6 +833,600 @@ RSpec.describe Nomenclator::PersonName do
 
       it "leaves no stray punctuation" do
         expect(output).to eq("Smith")
+      end
+    end
+  end
+
+  describe "#informal_first_name" do
+    let(:output) { name.informal_first_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "uses the preferred name" do
+        expect(output).to eq("Bill")
+      end
+    end
+
+    context "without a preferred name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "uses the first name" do
+        expect(output).to eq("William")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#informal_short_name" do
+    let(:output) { name.informal_short_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "uses the preferred name and the last initial" do
+        expect(output).to eq("Bill C.")
+      end
+    end
+
+    context "without a preferred name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "uses the first name" do
+        expect(output).to eq("William C.")
+      end
+    end
+
+    context "without a last name" do
+      let(:name) { described_class.new(first_name: "William") }
+
+      it "leaves out the period" do
+        expect(output).to eq("William")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "uses only the last initial" do
+        expect(output).to eq("C.")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#informal_standard_name" do
+    let(:output) { name.informal_standard_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "uses the preferred name and last name" do
+        expect(output).to eq("Bill Carter")
+      end
+    end
+
+    context "without a preferred name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "uses the first name" do
+        expect(output).to eq("William Carter")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#standard_name" do
+    let(:output) { name.standard_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "uses the first name and last name" do
+        expect(output).to eq("William Carter")
+      end
+    end
+
+    context "without a last name" do
+      let(:name) { described_class.new(first_name: "William") }
+
+      it "leaves no stray space" do
+        expect(output).to eq("William")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#full_name_with_middle_initial" do
+    let(:output) { name.full_name_with_middle_initial }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "shortens the middle name" do
+        expect(output).to eq("William J. Carter Jr.")
+      end
+    end
+
+    context "without a middle name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "leaves out the period" do
+        expect(output).to eq("William Carter")
+      end
+    end
+
+    context "with two middle names" do
+      let(:name) { described_class.new(first_name: "John", middle_name: "Andrew B.", last_name: "Smith") }
+
+      it "uses only the first middle initial" do
+        expect(output).to eq("John A. Smith")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#professional_name" do
+    let(:output) { name.professional_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "adds the titles and credentials" do
+        expect(output).to eq("Dr. William James Carter Jr., MD")
+      end
+    end
+
+    context "with several titles and credentials" do
+      let(:name) { described_class.new(titles: ["Prof.", "Dr."], first_name: "Ann", last_name: "Lee", credentials: %w[MD PhD]) }
+
+      it "separates the credentials with commas" do
+        expect(output).to eq("Prof. Dr. Ann Lee, MD, PhD")
+      end
+    end
+
+    context "without credentials" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "leaves out the comma" do
+        expect(output).to eq("William Carter")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#abbreviated_name" do
+    let(:output) { name.abbreviated_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "shortens the first name" do
+        expect(output).to eq("W. Carter")
+      end
+    end
+
+    context "with a first name of two words" do
+      let(:name) { described_class.new(first_name: "Mary Ann", last_name: "Smith") }
+
+      it "uses only the first letter" do
+        expect(output).to eq("M. Smith")
+      end
+    end
+
+    context "with an accented first name" do
+      let(:name) { described_class.new(first_name: "Élodie", last_name: "Smith") }
+
+      it "removes the accent from the initial" do
+        expect(output).to eq("E. Smith")
+      end
+    end
+
+    context "without a last name" do
+      let(:name) { described_class.new(first_name: "William") }
+
+      it "keeps the period" do
+        expect(output).to eq("W.")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#citation_name" do
+    let(:output) { name.citation_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "puts the last name first and leaves out periods" do
+        expect(output).to eq("Carter WJ Jr")
+      end
+    end
+
+    context "without a middle name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter", name_suffix: "Jr.") }
+
+      it "leaves no stray space" do
+        expect(output).to eq("Carter W Jr")
+      end
+    end
+
+    context "without a first name" do
+      let(:name) { described_class.new(middle_name: "James", last_name: "Carter") }
+
+      it "keeps the space before the middle initial" do
+        expect(output).to eq("Carter J")
+      end
+    end
+
+    context "with a numeral as the suffix" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter", name_suffix: "III") }
+
+      it "keeps the suffix as it is" do
+        expect(output).to eq("Carter W III")
+      end
+    end
+
+    context "with only a last name and suffix" do
+      let(:name) { described_class.new(last_name: "Carter", name_suffix: "Jr.") }
+
+      it "keeps one space between them" do
+        expect(output).to eq("Carter Jr")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#sorted_name" do
+    let(:output) { name.sorted_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "puts the last name first and the suffix last" do
+        expect(output).to eq("Carter, William James, Jr.")
+      end
+    end
+
+    context "without a first name" do
+      let(:name) { described_class.new(middle_name: "James", last_name: "Carter") }
+
+      it "keeps the comma before the middle name" do
+        expect(output).to eq("Carter, James")
+      end
+    end
+
+    context "without a middle name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter", name_suffix: "Jr.") }
+
+      it "keeps both commas" do
+        expect(output).to eq("Carter, William, Jr.")
+      end
+    end
+
+    context "with only a last name and suffix" do
+      let(:name) { described_class.new(last_name: "Carter", name_suffix: "Jr.") }
+
+      it "keeps one comma" do
+        expect(output).to eq("Carter, Jr.")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#informal_sorted_name" do
+    let(:output) { name.informal_sorted_name }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "puts the last name before the preferred name" do
+        expect(output).to eq("Carter, Bill")
+      end
+    end
+
+    context "without a preferred name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "uses the first name" do
+        expect(output).to eq("Carter, William")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+  end
+
+  describe "#informal_sorted_name_with_suffix" do
+    let(:output) { name.informal_sorted_name_with_suffix }
+
+    context "with every part" do
+      let(:name) do
+        described_class.new({
+          titles: ["Dr."],
+          first_name: "William",
+          preferred_name: "Bill",
+          middle_name: "James",
+          last_name: "Carter",
+          name_suffix: "Jr.",
+          credentials: ["MD"],
+        })
+      end
+
+      it "adds the suffix last" do
+        expect(output).to eq("Carter, Bill, Jr.")
+      end
+    end
+
+    context "without a preferred name" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter", name_suffix: "Jr.") }
+
+      it "uses the first name" do
+        expect(output).to eq("Carter, William, Jr.")
+      end
+    end
+
+    context "without a suffix" do
+      let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+      it "leaves no stray comma" do
+        expect(output).to eq("Carter, William")
+      end
+    end
+
+    context "with only a last name" do
+      let(:name) { described_class.new(last_name: "Carter") }
+
+      it "leaves no stray space or punctuation" do
+        expect(output).to eq("Carter")
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "returns empty text" do
+        expect(output).to eq("")
       end
     end
   end
@@ -720,10 +1456,56 @@ RSpec.describe Nomenclator::PersonName do
   end
 
   describe "#salutation" do
-    let(:output) { name.salutation(style) }
+    context "without a :style" do
+      let(:output) { name.salutation }
+
+      it "uses the title and last name" do
+        expect(output).to eq("Dr. Smith")
+      end
+
+      context "with several titles" do
+        let(:name) { described_class.new(titles: ["Prof.", "Dr."], last_name: "Smith") }
+
+        it "uses every title" do
+          expect(output).to eq("Prof. Dr. Smith")
+        end
+      end
+
+      context "without a title" do
+        let(:name) { described_class.new(first_name: "William", last_name: "Carter") }
+
+        it "uses 'Mx.'" do
+          expect(output).to eq("Mx. Carter")
+        end
+      end
+
+      context "with a title and no last name" do
+        let(:name) { described_class.new(titles: ["Dr."], first_name: "William") }
+
+        it "keeps the real title instead of returning empty text or the full name" do
+          expect(output).to eq("Dr.")
+        end
+      end
+
+      context "without a title or a last name" do
+        let(:name) { described_class.new(first_name: "William") }
+
+        it "does not return 'Mx.' alone" do
+          expect(output).to eq("")
+        end
+      end
+
+      context "without any parts" do
+        let(:name) { described_class.new }
+
+        it "returns empty text" do
+          expect(output).to eq("")
+        end
+      end
+    end
 
     context "when :style is 'formal'" do
-      let(:style) { :formal }
+      let(:output) { name.salutation(:formal) }
 
       it "uses the title and last name" do
         expect(output).to eq("Dr. Smith")
@@ -747,7 +1529,7 @@ RSpec.describe Nomenclator::PersonName do
     end
 
     context "when :style is 'informal'" do
-      let(:style) { :informal }
+      let(:output) { name.salutation(:informal) }
 
       it "uses the preferred name" do
         expect(output).to eq("Jack")
@@ -771,7 +1553,7 @@ RSpec.describe Nomenclator::PersonName do
     end
 
     context "when :style is unknown" do
-      let(:style) { :casual }
+      let(:output) { name.salutation(:casual) }
 
       it "raises an ArgumentError exception" do
         expect { output }.to raise_error(ArgumentError, "Unknown salutation style: :casual")
@@ -814,82 +1596,495 @@ RSpec.describe Nomenclator::PersonName do
       end
     end
 
-    context "with a missing part and no fallback" do
+    context "with a missing part" do
       let(:name) { described_class.new(first_name: "John") }
       let(:output) { name.format_as("%{first_name} %{last_name}") }
 
-      it "leaves it empty" do
+      it "leaves only the part blank" do
         expect(output).to eq("John ")
       end
     end
 
-    context "with a missing part and a fallback" do
+    context "with a missing part in a list" do
       let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{first_name} %{last_name}", last_name: "Unknown") }
+      let(:output) { name.format_as(["%{first_name}", " %{last_name}"]) }
 
-      it "uses the fallback" do
-        expect(output).to eq("John Unknown")
-      end
-    end
-
-    context "with a missing part and a fallback for its alias" do
-      let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{first_name} %{last_name}", surname: "Unknown") }
-
-      it "uses the fallback" do
-        expect(output).to eq("John Unknown")
-      end
-    end
-
-    context "with a missing part's alias in the template and a fallback for the part" do
-      let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{first} %{surname}", last_name: "Unknown") }
-
-      it "uses the fallback" do
-        expect(output).to eq("John Unknown")
-      end
-    end
-
-    context "with missing :titles and a fallback" do
-      let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{titles} %{first_name}", titles: "Friend") }
-
-      it "uses the fallback" do
-        expect(output).to eq("Friend John")
-      end
-    end
-
-    context "with missing :credentials and a fallback" do
-      let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{first_name}, %{credentials}", credentials: "Guest") }
-
-      it "uses the fallback" do
-        expect(output).to eq("John, Guest")
-      end
-    end
-
-    context "with missing :titles and :credentials and no fallback" do
-      let(:name) { described_class.new(first_name: "John") }
-      let(:output) { name.format_as("%{titles}%{first_name}%{credentials}") }
-
-      it "leaves them empty" do
+      it "leaves out the piece with the part" do
         expect(output).to eq("John")
       end
     end
 
-    context "with a fallback for a part that is present" do
+    context "with the first part of a list missing" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:output) { name.format_as(["%{first_name}", " %{last_name}"]) }
+
+      it "leaves out the space before the next one" do
+        expect(output).to eq("Smith")
+      end
+    end
+
+    context "with a missing part and a value for it" do
+      let(:name) { described_class.new(first_name: "John") }
       let(:output) { name.format_as("%{first_name} %{last_name}", last_name: "Unknown") }
 
+      it "uses the value" do
+        expect(output).to eq("John Unknown")
+      end
+    end
+
+    context "with a missing part and a value for its alias" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{first_name} %{last_name}", surname: "Unknown") }
+
+      it "uses the value" do
+        expect(output).to eq("John Unknown")
+      end
+    end
+
+    context "with a missing part's alias in the template and a value for the part" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{first} %{surname}", last_name: "Unknown") }
+
+      it "uses the value" do
+        expect(output).to eq("John Unknown")
+      end
+    end
+
+    context "with missing :titles and a value for them" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{titles} %{first_name}", titles: "Friend") }
+
+      it "uses the value" do
+        expect(output).to eq("Friend John")
+      end
+    end
+
+    context "with missing :credentials and a value for them" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{first_name}, %{credentials}", credentials: "Guest") }
+
+      it "uses the value" do
+        expect(output).to eq("John, Guest")
+      end
+    end
+
+    context "with missing :titles and :credentials" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{titles}%{first_name}%{credentials}") }
+
+      it "leaves them out" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with a value for a part that is present" do
+      let(:output) { name.format_as("%{first_name} %{last_name}", last_name: "Jones") }
+
+      it "uses the value instead of the part" do
+        expect(output).to eq("John Jones")
+      end
+    end
+
+    context "with a string key for a part that is present" do
+      let(:output) { name.format_as("%{first_name} %{last_name}", { "last_name" => "Jones" }) }
+
+      it "uses the value instead of the part" do
+        expect(output).to eq("John Jones")
+      end
+    end
+
+    context "with nil for a part that is present" do
+      let(:output) { name.format_as(["%{first_name}", " <%{last_name}>"], last_name: nil) }
+
+      it "leaves out the part and the text around it" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with a list for :credentials" do
+      let(:output) { name.format_as("%{last_name}, %{credentials}", credentials: %w[RN PhD]) }
+
+      it "joins the list" do
+        expect(output).to eq("Smith, RN, PhD")
+      end
+    end
+
+    context "with a value for a part and its initial in the template" do
+      let(:output) { name.format_as("%{first_initial}. %{last_name}", first_name: "Peter") }
+
+      it "uses the initial of the value" do
+        expect(output).to eq("P. Smith")
+      end
+    end
+
+    context "with brackets in a value for a part" do
+      let(:output) { name.format_as("%{first_name} %{last_name}", first_name: "[REDACTED]") }
+
+      it "prints the value as it is" do
+        expect(output).to eq("[REDACTED] Smith")
+      end
+    end
+
+    context "with a number for a part" do
+      let(:output) { name.format_as("%{first_name} %{last_name}", last_name: 12) }
+
+      it "fills in the number" do
+        expect(output).to eq("John 12")
+      end
+    end
+
+    context "with only spaces for a part that is present" do
+      let(:output) { name.format_as(["%{first_name}", " (%{last_name})"], last_name: " ") }
+
+      it "leaves out the part and the brackets around it" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with blank text in a list for :titles" do
+      let(:output) { name.format_as("%{titles} %{last_name}", titles: ["Prof.", nil, " ", "Dr."]) }
+
+      it "leaves it out of the list" do
+        expect(output).to eq("Prof. Dr. Smith")
+      end
+    end
+
+    context "with values for the parts and every kind of initial in the template" do
+      let(:output) { name.format_as("%{first_initial}/%{first_initials}/%{middle_initial}/%{middle_initials}/%{last_initial}", first_name: "Mary Ann", middle_name: "Jane Kay", last_name: "Élan") }
+
+      it "uses the initials of the values" do
+        expect(output).to eq("M/MA/J/JK/E")
+      end
+    end
+
+    context "with Windows-1252 bytes in a value for a part and its initial in the template" do
+      let(:output) { name.format_as("%{first_initial}. %{last_name}", first_name: "\xC9lodie") }
+
+      it "uses the first letter without its accent" do
+        expect(output).to eq("E. Smith")
+      end
+    end
+
+    context "with a value for :name_suffix and :name_suffix_without_period in the template" do
+      let(:output) { name.format_as("%{last_name} %{name_suffix_without_period}", name_suffix: "Sr.") }
+
+      it "prints the value without its period" do
+        expect(output).to eq("Smith Sr")
+      end
+    end
+
+    context "with a value for one part and another that was read before the configuration changed" do
+      let!(:name) { described_class.new(first_name: "John", last_name: "Smith", name_suffix: "Jr.") }
+      let(:output) { name.format_as("%{full_name}", last_name: "Jones") }
+
+      before { Nomenclator.configure { |config| config.add_suffixes("Jr") } }
+
+      it "does not change the other part" do
+        expect(output).to eq("John Jones Jr.")
+      end
+    end
+
+    context "with a value for a part and a format in the template" do
+      let(:output) { name.format_as("%{full_name}", last_name: "Jones") }
+
+      it "uses the value in the format" do
+        expect(output).to eq("John Andrew Jones Jr.")
+      end
+    end
+
+    context "with a format in the template" do
+      let(:output) { name.format_as("%{informal_standard_name} (%{initials})") }
+
+      it "fills in the format" do
+        expect(output).to eq("Jack Smith (JAS)")
+      end
+    end
+
+    context "with the other names of formats in the template" do
+      let(:output) { name.format_as("%{first_name_and_last_name} / %{preferred_name_and_last_name} / %{sortable_name} / %{to_s}") }
+
+      it "fills in the formats" do
+        expect(output).to eq("John Smith / Jack Smith / Smith, John Andrew, Jr. / John Andrew Smith Jr.")
+      end
+    end
+
+    context "with a value for a format and its other name in the template" do
+      let(:output) { name.format_as("%{sortable_name}", sorted_name: "XYZ") }
+
+      it "uses the value instead of the format" do
+        expect(output).to eq("XYZ")
+      end
+    end
+
+    context "with a value for the other name of a format" do
+      let(:output) { name.format_as("%{sorted_name} / %{sortable_name}", sortable_name: "XYZ") }
+
+      it "uses the value under both names" do
+        expect(output).to eq("XYZ / XYZ")
+      end
+    end
+
+    context "with a value for a format" do
+      let(:output) { name.format_as("%{initials}: %{last_name}", initials: "XYZ") }
+
+      it "uses the value instead of the format" do
+        expect(output).to eq("XYZ: Smith")
+      end
+    end
+
+    context "with a value for :fallback_title" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:output) { name.format_as(["%{titles || fallback_title}", " %{last_name}"], fallback_title: "Friend") }
+
+      it "uses the value instead of the configured title" do
+        expect(output).to eq("Friend Smith")
+      end
+    end
+
+    context "with a value for :fallback_title and none of the parts" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as(["%{titles || fallback_title}", " %{last_name}"], fallback_title: "Friend") }
+
+      it "prints the value alone" do
+        expect(output).to eq("Friend")
+      end
+    end
+
+    context "with a value for :fallback_title and a format in the template" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as("%{salutation}", fallback_title: "Friend") }
+
+      it "prints the value alone" do
+        expect(output).to eq("Friend")
+      end
+    end
+
+    context "with a value for a format that has only text in quotes for its missing part" do
+      let(:name) { described_class.new }
+      let(:output) { name.format_as(["%{greeting}", " %{last_name}"], greeting: "Friend") }
+
+      before { Nomenclator.configure { |config| config.add_formats(greeting: '%{first_name || "Guest"}') } }
+
+      it "prints the value" do
+        expect(output).to eq("Friend")
+      end
+    end
+
+    context "with the other name of a format in a list" do
+      let(:name) { described_class.new }
+      let(:output) { name.format_as(["%{first_name_and_last_name}", " %{credentials}"]) }
+
+      before { Nomenclator.configure { |config| config.add_formats(standard_name: '%{first_name || "Guest"}') } }
+
+      it "does not return the text in quotes alone" do
+        expect(output).to eq("")
+      end
+    end
+
+    context "with only :fallback_title in the template" do
+      let(:output) { name.format_as(["%{fallback_title}"]) }
+
+      it "does not return the configured title alone" do
+        expect(output).to eq("")
+      end
+
+      context "with a value for it" do
+        let(:output) { name.format_as(["%{fallback_title}"], fallback_title: "Friend") }
+
+        it "prints the value" do
+          expect(output).to eq("Friend")
+        end
+      end
+
+      context "with nil for it" do
+        let(:output) { name.format_as(["%{fallback_title}"], fallback_title: nil) }
+
+        it "returns empty text" do
+          expect(output).to eq("")
+        end
+      end
+    end
+
+    context "with a value after :fallback_title that cannot be converted to text" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:email) { Class.new { def to_s = raise("The value is not used") }.new }
+      let(:output) { name.format_as(["%{titles || fallback_title || email}", " %{last_name}"], email: email) }
+
+      it "does not convert it" do
+        expect(output).to eq("Mx. Smith")
+      end
+    end
+
+    context "with a value after :fallback_title and none of the parts" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as(["%{titles || fallback_title || email}", " %{last_name}"], email: "john@example.com") }
+
+      it "does not return the configured title alone" do
+        expect(output).to eq("")
+      end
+    end
+
+    context "with text in quotes for a part that is present" do
+      let(:output) { name.format_as('%{last_name || "Unknown"}, %{first_name}') }
+
       it "uses the part" do
-        expect(output).to eq("John Smith")
+        expect(output).to eq("Smith, John")
+      end
+    end
+
+    context "with text in quotes for a missing part" do
+      let(:name) { described_class.new(first_name: "John") }
+      let(:output) { name.format_as('%{last_name || "Unknown"}, %{first_name}') }
+
+      it "uses the text" do
+        expect(output).to eq("Unknown, John")
       end
     end
 
     context "with a value that is not a part" do
       let(:output) { name.format_as("%{first_name} <%{email}>", email: "j%ohn@example.com") }
 
-      it "uses the :fallback_values" do
+      it "fills in the value" do
         expect(output).to eq("John <j%ohn@example.com>")
+      end
+    end
+
+    context "with capital letters in the name of a value" do
+      let(:output) { name.format_as("%{first_name} <%{EMAIL}> %{roomNumber}", EMAIL: "john@example.com", roomNumber: 12) }
+
+      it "fills in the values" do
+        expect(output).to eq("John <john@example.com> 12")
+      end
+    end
+
+    context "with punctuation, a number or an accent in the name of a value" do
+      let(:output) { name.format_as("%{email-address} %{_id} %{2nd} %{größe}", "email-address": "john@example.com", _id: 7, "2nd": "B", größe: "L") }
+
+      it "fills in the values" do
+        expect(output).to eq("john@example.com 7 B L")
+      end
+    end
+
+    context "with a space in the name of a value" do
+      let(:output) { name.format_as("%{ email address || first_name }", "email address" => "john@example.com") }
+
+      it "fills in the value" do
+        expect(output).to eq("john@example.com")
+      end
+    end
+
+    context "with capital letters in the name of a value after a missing part" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:output) { name.format_as('%{first_name||EMAIL || "Guest"} %{last_name}', EMAIL: "john@example.com") }
+
+      it "fills in the value" do
+        expect(output).to eq("john@example.com Smith")
+      end
+    end
+
+    context "with one vertical bar between two names" do
+      let(:output) { name.format_as("%{first_name | last_name}") }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Invalid placeholder %{first_name | last_name} in the format: %{first_name | last_name}")
+      end
+    end
+
+    context "with hundreds of brackets and quotation marks in the template" do
+      let(:template) { "%{first_name} #{'("a" ' * 400}" }
+
+      it "takes less than half a second" do
+        expect { name.format_as(template) }.to finish_within_seconds(0.5)
+      end
+    end
+
+    context "with thousands of pieces" do
+      let(:template) { ["%{first_name}", *[" (%{middle_name})", ",", " guest"] * 2000] }
+
+      it "takes less than half a second" do
+        expect { name.format_as(template) }.to finish_within_seconds(0.5)
+      end
+    end
+
+    context "with a number that is not a part" do
+      let(:output) { name.format_as("%{last_name} #%{room}", room: 12) }
+
+      it "fills in the number" do
+        expect(output).to eq("Smith #12")
+      end
+    end
+
+    context "with nil for a value in a single text" do
+      let(:output) { name.format_as("%{first_name} <%{email}>", email: nil) }
+
+      it "leaves only the value blank" do
+        expect(output).to eq("John <>")
+      end
+    end
+
+    context "with nil for a value that is not a part" do
+      let(:output) { name.format_as(["%{first_name}", " <%{email}>"], email: nil) }
+
+      it "leaves out the value and the brackets around it" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with empty text for a value that is not a part" do
+      let(:output) { name.format_as(["%{first_name}", " <%{email}>"], email: "") }
+
+      it "leaves out the value and the brackets around it" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with only spaces for a value that is not a part" do
+      let(:output) { name.format_as(["%{first_name}", " <%{email}>"], email: " \u00A0") }
+
+      it "leaves out the value and the brackets around it" do
+        expect(output).to eq("John")
+      end
+    end
+
+    context "with invalid bytes in a value that is not a part" do
+      let(:output) { name.format_as("%{first_name} <%{email}>", email: "\xFF") }
+
+      it "fills in the value as it is" do
+        expect(output).to eq("John <\xFF>")
+      end
+    end
+
+    context "with only a value that is not a part" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:output) { name.format_as(["%{first_name}", " <%{email}>"], email: "john@example.com") }
+
+      it "fills in the value" do
+        expect(output).to eq("<john@example.com>")
+      end
+    end
+
+    context "without any of the values" do
+      let(:name) { described_class.new(last_name: "Smith") }
+      let(:output) { name.format_as(["%{first_name}", " <%{email}>"], email: nil) }
+
+      it "returns empty text" do
+        expect(output).to eq("")
+      end
+    end
+
+    context "with a period after a title that ends with one" do
+      let(:output) { name.format_as("%{titles}. %{last_name}") }
+
+      it "prints one period" do
+        expect(output).to eq("Dr. Smith")
+      end
+    end
+
+    context "with a percent sign in the template" do
+      let(:output) { name.format_as("%{first_name}: 100%") }
+
+      it "keeps it" do
+        expect(output).to eq("John: 100%")
       end
     end
 
@@ -901,7 +2096,52 @@ RSpec.describe Nomenclator::PersonName do
       end
     end
 
-    context "with a fallback for a part and its alias" do
+    context "with an unknown name after a part that is present" do
+      let(:output) { name.format_as("%{first_name || maiden_name}") }
+
+      it "raises a KeyError exception" do
+        expect { output }.to raise_error(KeyError, "key{maiden_name} not found")
+      end
+    end
+
+    context "with a value after a part that is present" do
+      let(:email) { instance_double(URI::MailTo, to_s: "mailto:john@example.com") }
+      let!(:output) { name.format_as("%{first_name || email}", email: email) }
+
+      it "uses the part" do
+        expect(output).to eq("John")
+      end
+
+      it "does not convert the value to text" do
+        expect(email).not_to have_received(:to_s)
+      end
+    end
+
+    context "with the name of another method in the template" do
+      let(:output) { name.format_as("%{inspect}") }
+
+      it "raises a KeyError exception" do
+        expect { output }.to raise_error(KeyError, "key{inspect} not found")
+      end
+    end
+
+    context "without a placeholder in the template" do
+      let(:output) { name.format_as("John") }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Expected a placeholder such as %{first_name} in the format: John")
+      end
+    end
+
+    context "with a value for a format and its other name" do
+      let(:output) { name.format_as("%{sorted_name}", sorted_name: "A", sortable_name: "B") }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "More than one value for the format: sorted_name")
+      end
+    end
+
+    context "with a value for a part and its alias" do
       let(:output) { name.format_as("%{last_name}", last_name: "A", surname: "B") }
 
       it "raises an ArgumentError exception" do
@@ -1532,8 +2772,34 @@ RSpec.describe Nomenclator::PersonName do
   ##############################################################################
 
   describe "#inspect" do
-    it "hides the name" do
-      expect(name.inspect).to eq("#<PersonName [FILTERED]>")
+    let(:output) { name.inspect }
+
+    it "shows every part" do
+      expect(output).to eq('#<PersonName titles: ["Dr."], first_name: "John", preferred_name: "Jack", middle_name: "Andrew", last_name: "Smith", name_suffix: "Jr.", credentials: ["MD"]>')
+    end
+
+    context "with missing parts" do
+      let(:name) { described_class.new(first_name: "John", last_name: "Smith") }
+
+      it "leaves them out" do
+        expect(output).to eq('#<PersonName first_name: "John", last_name: "Smith">')
+      end
+    end
+
+    context "without any parts" do
+      let(:name) { described_class.new }
+
+      it "shows only the class" do
+        expect(output).to eq("#<PersonName>")
+      end
+    end
+
+    context "when :filter_inspection is true" do
+      before { Nomenclator.configure { |config| config.filter_inspection = true } }
+
+      it "hides the name" do
+        expect(output).to eq("#<PersonName [FILTERED]>")
+      end
     end
   end
 

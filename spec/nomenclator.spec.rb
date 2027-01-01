@@ -29,6 +29,82 @@ RSpec.describe Nomenclator do
     end
   end
 
+  describe "Choosing how to read the input of .parse" do
+    let(:output) { described_class.parse(input) }
+
+    context "with text" do
+      let(:input) { "SMITH,JOHN A JR" }
+
+      it "reads it as a whole name" do
+        expect(output).to eq(described_class.parse_text("SMITH,JOHN A JR"))
+      end
+    end
+
+    context "with a hash" do
+      let(:input) { { first_name: "JOHN A", last_name: "SMITH JR" } }
+
+      it "reads each field" do
+        expect(output).to have_attributes(first_name: "John", middle_name: "A.", last_name: "Smith", name_suffix: "Jr.")
+      end
+
+      it "keeps the hash as the :raw_input" do
+        expect(output.raw_input).to eq({ first_name: "JOHN A", last_name: "SMITH JR" })
+      end
+    end
+
+    context "with string keys and aliases" do
+      let(:input) { { "given" => "JOHN", "surname" => "SMITH" } }
+
+      it "reads each field" do
+        expect(output).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with an empty hash" do
+      let(:input) { {} }
+
+      it "returns a blank Person Name" do
+        expect(output).to be_blank
+      end
+    end
+
+    context "with an unknown field" do
+      let(:input) { { maiden_name: "Smith" } }
+
+      it "raises an ArgumentError exception" do
+        expect { output }.to raise_error(ArgumentError, "Unknown name fields: maiden_name")
+      end
+    end
+  end
+
+  describe ".parse_text" do
+    let(:output) { described_class.parse_text(input) }
+
+    context "with a name" do
+      let(:input) { "SMITH,JOHN A JR" }
+
+      it "returns the Person Name" do
+        expect(output).to have_attributes(first_name: "John", middle_name: "A.", last_name: "Smith", name_suffix: "Jr.")
+      end
+    end
+
+    context "with nil" do
+      let(:input) { nil }
+
+      it "returns a blank Person Name" do
+        expect(output).to be_blank
+      end
+    end
+
+    context "with a hash" do
+      let(:input) { { maiden_name: "Smith" } }
+
+      it "returns an invalid Person Name instead of reading the fields" do
+        expect(output).not_to be_valid
+      end
+    end
+  end
+
   describe ".parse_fields" do
     let(:output) { described_class.parse_fields(first_name: "John A", last_name: "Smith Jr") }
 
@@ -137,6 +213,22 @@ RSpec.describe Nomenclator do
 
       it "returns the Person Name" do
         expect(output).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with fields" do
+      let(:input) { { first_name: "JOHN", last_name: "SMITH" } }
+
+      it "returns the Person Name" do
+        expect(output).to have_attributes(first_name: "John", last_name: "Smith")
+      end
+    end
+
+    context "with fields that are not a name" do
+      let(:input) { { first_name: "John", last_name: "12345" } }
+
+      it "raises a Nomenclator::InvalidNameError exception with the 'non_name_content' issue" do
+        expect { output }.to raise_error(Nomenclator::InvalidNameError, "Name is invalid: non_name_content")
       end
     end
 

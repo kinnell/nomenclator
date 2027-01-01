@@ -12,6 +12,8 @@ require_relative "nomenclator/vocabulary"
 require_relative "nomenclator/truncation"
 require_relative "nomenclator/part_aliases"
 require_relative "nomenclator/phrase_index"
+require_relative "nomenclator/format_template"
+require_relative "nomenclator/format_validator"
 require_relative "nomenclator/settings"
 require_relative "nomenclator/configuration"
 
@@ -31,7 +33,9 @@ require_relative "nomenclator/part_comparison"
 require_relative "nomenclator/part_comparer"
 require_relative "nomenclator/comparison"
 require_relative "nomenclator/name_comparer"
+require_relative "nomenclator/initials_extractor"
 require_relative "nomenclator/person_name"
+require_relative "nomenclator/name_formatter"
 require_relative "nomenclator/parser"
 require_relative "nomenclator/fields_parser"
 require_relative "nomenclator/name_capitalizer"
@@ -43,10 +47,6 @@ module Nomenclator
   autoload :Model, File.expand_path("nomenclator/model", __dir__)
 
   class << self
-    def parse_fields(fields)
-      FieldsParser.call(fields)
-    end
-
     def capitalize(text, as: :full_name)
       Parts.class_for(as).capitalize(text)
     end
@@ -71,7 +71,15 @@ module Nomenclator
     end
 
     def parse(input)
-      Parser.call(input)
+      input.respond_to?(:to_hash) ? parse_fields(input) : parse_text(input)
+    end
+
+    def parse_text(text)
+      Parser.call(text)
+    end
+
+    def parse_fields(fields)
+      FieldsParser.call(fields)
     end
   end
 end

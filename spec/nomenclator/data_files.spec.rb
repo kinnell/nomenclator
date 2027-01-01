@@ -34,6 +34,18 @@ RSpec.describe "Data files" do
       end
     end
 
+    context "with the formats" do
+      let(:path) { SPEC_PATH.join("../lib/nomenclator/data/formats.yml") }
+
+      it "contains only text" do
+        expect(path).to contain_only_text
+      end
+
+      it "does not repeat a key" do
+        expect(path).not_to repeat_a_key
+      end
+    end
+
     context "with the missing field values" do
       let(:path) { SPEC_PATH.join("../lib/nomenclator/data/missing_field_values.yml") }
 

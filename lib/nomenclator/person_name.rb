@@ -37,10 +37,8 @@ module Nomenclator
     }.freeze
 
     LETTER_REGEXP = %r{\p{L}}
-    SPACE_OR_HYPHEN_REGEXP = %r{[ -]}
 
     private_constant :LETTER_REGEXP
-    private_constant :SPACE_OR_HYPHEN_REGEXP
 
     attr_reader :titles
     attr_reader :first_name
@@ -90,33 +88,24 @@ module Nomenclator
     ## Parts
     ############################################################################
 
+    def first_initial
+      InitialsExtractor.extract_first(@first_name)
+    end
+
+    def first_initials
+      InitialsExtractor.call(@first_name)
+    end
+
     def middle_initial
-      middle_initials&.slice(0)
+      InitialsExtractor.extract_first(@middle_name)
     end
 
     def middle_initials
-      words = @middle_name.to_s.split(SPACE_OR_HYPHEN_REGEXP)
-      letters = words.filter_map { |word| word[LETTER_REGEXP] }
-      return nil if letters.empty?
-
-      TextNormalizer.remove_diacritics(letters.join).upcase
+      InitialsExtractor.call(@middle_name)
     end
 
-    def initials(delimiter: :none)
-      first_and_middle_names = [@first_name, @middle_name].compact
-      first_and_middle_name_words = first_and_middle_names.flat_map { |name| name.split(SPACE_OR_HYPHEN_REGEXP) }
-
-      words = [*first_and_middle_name_words, @last_name].compact
-      letters = words.filter_map { |word| word[LETTER_REGEXP] }
-
-      initials = letters.map do |letter|
-        letter_without_diacritics = TextNormalizer.remove_diacritics(letter)
-        letter_without_diacritics.upcase
-      end
-
-      joined_initials = join_initials(initials, delimiter: delimiter)
-
-      joined_initials unless initials.empty?
+    def last_initial
+      InitialsExtractor.extract_first(@last_name)
     end
 
     def incomplete?
@@ -196,47 +185,69 @@ module Nomenclator
     ## Formats
     ############################################################################
 
+    def informal_first_name
+      NameFormatter.call(self, :informal_first_name)
+    end
+
+    def informal_short_name
+      NameFormatter.call(self, :informal_short_name)
+    end
+
+    def informal_standard_name
+      NameFormatter.call(self, :informal_standard_name)
+    end
+
+    def standard_name
+      NameFormatter.call(self, :standard_name)
+    end
+
+    def full_name
+      NameFormatter.call(self, :full_name)
+    end
+
+    def full_name_with_middle_initial
+      NameFormatter.call(self, :full_name_with_middle_initial)
+    end
+
     def formal_name
-      name_with_titles = join_parts([*@titles, full_name], separator: " ")
-
-      join_parts([
-        name_with_titles,
-        *@credentials,
-      ], separator: ", ")
+      NameFormatter.call(self, :formal_name)
     end
 
-    def preferred_name_and_last_name
-      join_parts([
-        @preferred_name || @first_name,
-        @last_name,
-      ], separator: " ")
+    def professional_name
+      NameFormatter.call(self, :professional_name)
     end
 
-    def first_name_and_last_name
-      join_parts([
-        @first_name,
-        @last_name,
-      ], separator: " ")
+    def abbreviated_name
+      NameFormatter.call(self, :abbreviated_name)
     end
 
-    def sortable_name
-      first_and_middle_name = join_parts([@first_name, @middle_name], separator: " ")
-
-      join_parts([
-        @last_name,
-        first_and_middle_name,
-        @name_suffix,
-      ], separator: ", ")
+    def citation_name
+      NameFormatter.call(self, :citation_name)
     end
 
-    def salutation(style)
+    def sorted_name
+      NameFormatter.call(self, :sorted_name)
+    end
+
+    def informal_sorted_name
+      NameFormatter.call(self, :informal_sorted_name)
+    end
+
+    def informal_sorted_name_with_suffix
+      NameFormatter.call(self, :informal_sorted_name_with_suffix)
+    end
+
+    alias_method :to_s, :full_name
+    alias_method :first_name_and_last_name, :standard_name
+    alias_method :preferred_name_and_last_name, :informal_standard_name
+    alias_method :sortable_name, :sorted_name
+
+    def salutation(style = nil)
       case style
+      when nil
+        NameFormatter.call(self, :salutation)
       when :formal
-        if @titles.any? && @last_name
-          join_parts([*@titles, @last_name], separator: " ")
-        else
-          full_name
-        end
+        @titles.any? && @last_name ? [*@titles, @last_name].join(" ") : full_name
       when :informal
         @preferred_name || @first_name || full_name
       else
@@ -244,27 +255,16 @@ module Nomenclator
       end
     end
 
-    def full_name
-      join_parts([
-        @first_name,
-        @middle_name,
-        @last_name,
-        @name_suffix,
-      ], separator: " ")
+    def initials(delimiter: :none)
+      formatted_initials = NameFormatter.call(self, :initials)
+      joined_initials = join_initials(formatted_initials, delimiter: delimiter)
+
+      joined_initials unless formatted_initials.empty?
     end
 
-    alias_method :to_s, :full_name
-
-    def format_as(template, fallback_values = {})
-      fallback_values = PartAliases.resolve(fallback_values)
-
-      values = build_template_values.merge(fallback_values) do |_name, value, fallback_value|
-        value || fallback_value
-      end
-
-      values_by_alias = PART_ALIASES.transform_values { |part_name| values[part_name] }
-
-      format(template, values_by_alias.merge(values))
+    def format_as(template, values = {})
+      formatter = NameFormatter.new(self, values: PartAliases.resolve(values))
+      formatter.render(FormatTemplate.parse(template))
     end
 
     def to_ascii
@@ -281,7 +281,12 @@ module Nomenclator
     end
 
     def inspect
-      "#<PersonName [FILTERED]>"
+      return "#<PersonName [FILTERED]>" if Settings.current.filter_inspection
+
+      present_parts = to_h.reject { |_part_name, value| value.nil? || value.empty? }
+      descriptions = present_parts.map { |part_name, value| "#{part_name}: #{value.inspect}" }
+
+      descriptions.empty? ? "#<PersonName>" : "#<PersonName #{descriptions.join(', ')}>"
     end
 
     private
@@ -290,25 +295,22 @@ module Nomenclator
       raise ArgumentError, "Expected a PersonName, got: #{other.class}" unless other.is_a?(PersonName)
     end
 
-    def join_parts(parts, separator:)
-      parts
-        .reject { |part| part.to_s.empty? }
-        .join(separator)
-        .encode(Encoding::UTF_8)
+    def respond_to_missing?(method_name, include_private = false)
+      Settings.current.formats.key?(method_name) || super
     end
 
-    def build_template_values
-      values = to_h
-      values[:titles] = @titles.any? ? @titles.join(" ") : nil
-      values[:credentials] = @credentials.any? ? @credentials.join(", ") : nil
+    def method_missing(method_name, *arguments)
+      return super unless arguments.empty? && Settings.current.formats.key?(method_name)
 
-      values
+      NameFormatter.call(self, method_name)
     end
 
-    def join_initials(initials, delimiter:)
+    def join_initials(formatted_initials, delimiter:)
+      initials = InitialsExtractor.split(formatted_initials)
+
       case delimiter
       when :none
-        initials.join
+        formatted_initials
       when :dots
         initials.map { |initial| "#{initial}." }.join
       when :spaces

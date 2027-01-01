@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+### Added
+
+- More name formats: `informal_first_name`, `informal_short_name`, `informal_standard_name`, `standard_name`, `full_name_with_middle_initial`, `professional_name`, `abbreviated_name`, `citation_name`, `sorted_name`, `informal_sorted_name` and `informal_sorted_name_with_suffix`
+- `salutation` works without a style and uses "Mx." when there is no title, as in "Mx. Carter". `config.fallback_title` changes it.
+- The formats are in `lib/nomenclator/data/formats.yml`, and `config.add_formats` changes them or adds new ones, such as from an app's own YAML file. A new format named `badge_name` can be read with `name.badge_name`.
+- `first_initial`, `first_initials` and `last_initial`
+- `Nomenclator.parse` and `parse!` accept a hash of separate fields as well as text
+- `Nomenclator.parse_text` reads only text, as `parse` did before
+- `format_as` accepts initials, other formats and `||`, as in `'%{first_name} %{last_name || "Unknown"}'`
+- `format_as` accepts a list, which leaves out each piece with a missing part, so `["%{first_name}", " <%{email}>"]` without an email returns "William". A single text still leaves only the part blank and returns "William <>".
+- `config.filter_inspection` sets whether `inspect` hides the name
+
+### Changed
+
+- `inspect` shows the parts of a name, as in `#<PersonName first_name: "John", last_name: "Smith">`, instead of `#<PersonName [FILTERED]>`. Set `config.filter_inspection = true` to keep names out of logs and error reports.
+- `parse` raises an `ArgumentError` for a hash with an unknown field, instead of returning an invalid name. Use `parse_text` for input that could be anything, such as request params.
+- `formal_name` no longer includes credentials, so it returns "Dr. William James Carter Jr." instead of "Dr. William James Carter Jr., MD". Use `professional_name` to include them.
+- `first_name_and_last_name`, `preferred_name_and_last_name` and `sortable_name` are now other names for `standard_name`, `informal_standard_name` and `sorted_name`, with the same output as before
+- A value passed to `format_as` for a name part is printed as it is instead of the part, and `nil` leaves the part out. It was only used when the part was missing before, which `||` now does.
+- `format_as` only reads `%{...}`. Other forms, such as `%<first_name>s` and `%%`, are no longer special, and a template without a `%{...}` or with an unmatched curly brace raises an `ArgumentError`.
+
+### Fixed
+
+- `initials` and `middle_initials` return one letter for a name that starts with "ß", so "ßeta Smith" has the initials "SS" instead of "SSS"
+- `initials` and `middle_initials` keep an accent that is a separate character on a letter outside the Latin alphabet, so the Greek name "Ϊ́ΩΆΝΝΑ" has the initial "Ϊ́" instead of "Ϊ"
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

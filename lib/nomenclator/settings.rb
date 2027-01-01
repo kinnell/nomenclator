@@ -14,6 +14,9 @@ module Nomenclator
       possible: 0.75,
     }.freeze
 
+    DEFAULT_FALLBACK_TITLE = "Mx."
+    DEFAULT_FORMATS = DataFile.load("formats").to_h { |format_name, template| [format_name.to_sym, FormatTemplate.parse(template)] }.freeze
+
     attr_reader :titles
     attr_reader :suffixes
     attr_reader :credentials
@@ -31,6 +34,9 @@ module Nomenclator
     attr_accessor :added_formal_names_by_preferred_name
     attr_accessor :weights
     attr_accessor :thresholds
+    attr_accessor :formats
+    attr_accessor :fallback_title
+    attr_accessor :filter_inspection
 
     class << self
       attr_accessor :current
@@ -52,6 +58,9 @@ module Nomenclator
       @added_formal_names_by_preferred_name = {}
       @weights = DEFAULT_WEIGHTS
       @thresholds = DEFAULT_THRESHOLDS
+      @formats = DEFAULT_FORMATS
+      @fallback_title = DEFAULT_FALLBACK_TITLE
+      @filter_inspection = false
     end
 
     def initialize_copy(original)

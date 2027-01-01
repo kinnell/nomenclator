@@ -60,9 +60,7 @@ module Nomenclator
       end
 
       def convert_to_person_name(value)
-        return value if value.is_a?(PersonName)
-
-        value.respond_to?(:to_hash) ? Nomenclator.parse_fields(value.to_hash) : Nomenclator.parse(value)
+        value.is_a?(PersonName) ? value : Nomenclator.parse(value)
       end
     end
   end
