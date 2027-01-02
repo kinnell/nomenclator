@@ -281,32 +281,32 @@ RSpec.describe "Parsing text into a Person Name" do
     context "without spaces or periods" do
       let(:input) { "TJ Smith" }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "T.", middle_name: "J.", last_name: "Smith", name_suffix: nil)
+      it "keeps them together as the first name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
     context "without spaces or periods in an all-caps name" do
       let(:input) { "TJ SMITH" }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "T.", middle_name: "J.", last_name: "Smith", name_suffix: nil)
+      it "keeps them together as the first name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
     context "without spaces or periods in a lowercase name" do
       let(:input) { "tj smith" }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "T.", middle_name: "J.", last_name: "Smith", name_suffix: nil)
+      it "keeps them together as the first name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
     context "when the first initial is a vowel" do
       let(:input) { "AJ Smith" }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "A.", middle_name: "J.", last_name: "Smith", name_suffix: nil)
+      it "keeps them together as the first name" do
+        expect(name).to have_attributes(first_name: "AJ", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
@@ -337,8 +337,8 @@ RSpec.describe "Parsing text into a Person Name" do
     context "without periods in sort order" do
       let(:input) { "Smith, TJ" }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "T.", middle_name: "J.", last_name: "Smith", name_suffix: nil)
+      it "keeps them together as the first name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
@@ -608,11 +608,11 @@ RSpec.describe "Parsing text into a Person Name" do
       end
     end
 
-    context "with initials as the first and middle names" do
+    context "with initials as the first name" do
       let(:input) { "TURING SR, AM" }
 
       it "reads the :name_suffix" do
-        expect(name).to have_attributes(first_name: "A.", middle_name: "M.", last_name: "Turing", name_suffix: "Sr.")
+        expect(name).to have_attributes(first_name: "AM", middle_name: nil, last_name: "Turing", name_suffix: "Sr.")
       end
     end
 
@@ -1562,6 +1562,14 @@ RSpec.describe "Parsing text into a Person Name" do
       end
     end
 
+    context "with only titles joined by 'and'" do
+      let(:input) { "Rev. and Dr." }
+
+      it "leaves 'and' out of the :titles" do
+        expect(name).to have_attributes(titles: ["Rev."], first_name: nil, last_name: "Dr.")
+      end
+    end
+
     context "with all-caps titles joined by 'AND'" do
       let(:input) { "MR AND MRS SMITH" }
 
@@ -1648,7 +1656,7 @@ RSpec.describe "Parsing text into a Person Name" do
       let(:input) { "LEE, LT" }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(titles: [], first_name: "L.", middle_name: "T.", last_name: "Lee", name_suffix: nil)
+        expect(name).to have_attributes(titles: [], first_name: "LT", middle_name: nil, last_name: "Lee", name_suffix: nil)
       end
     end
   end
@@ -2148,7 +2156,7 @@ RSpec.describe "Parsing text into a Person Name" do
       let(:input) { "Smith, JD" }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(first_name: "J.", middle_name: "D.", last_name: "Smith", name_suffix: nil, credentials: [])
+        expect(name).to have_attributes(first_name: "JD", middle_name: nil, last_name: "Smith", name_suffix: nil, credentials: [])
       end
     end
 
@@ -2228,7 +2236,7 @@ RSpec.describe "Parsing text into a Person Name" do
       let(:input) { "de la Cruz, JD" }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(first_name: "J.", middle_name: "D.", last_name: "de la Cruz", name_suffix: nil, credentials: [])
+        expect(name).to have_attributes(first_name: "JD", middle_name: nil, last_name: "de la Cruz", name_suffix: nil, credentials: [])
       end
     end
 

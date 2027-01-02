@@ -93,7 +93,7 @@ module Nomenclator
     end
 
     def first_initials
-      InitialsExtractor.call(@first_name)
+      InitialsExtractor.call(Vocabulary::Initials.separate_first_word(@first_name))
     end
 
     def middle_initial
@@ -132,7 +132,7 @@ module Nomenclator
     def match_key
       return nil unless matchable?
 
-      first_word_of_first_name = @first_name.split.first
+      first_word_of_first_name = Vocabulary::Initials.separate_first_word(@first_name).split.first
       normalized_last_name = TextNormalizer.normalize_for_comparison(@last_name)
       normalized_first_name = TextNormalizer.normalize_for_comparison(first_word_of_first_name)
 

@@ -6,7 +6,7 @@ module Nomenclator
       def value
         @words.each_with_object([]) do |word, titles|
           if word.connects_titles?
-            titles[-1] = "#{titles.last} #{word.text.downcase}"
+            titles[-1] = "#{titles.last} #{word.text.downcase}" unless last?(word)
           elsif word_before(word)&.connects_titles?
             titles[-1] = "#{titles.last} #{Vocabulary::Titles.standardize(word.text)}"
           elsif word.title?

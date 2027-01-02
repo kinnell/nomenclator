@@ -179,6 +179,82 @@ RSpec.describe "Comparing two Person Names" do
     end
   end
 
+  describe "Matching unbroken initials to a first name" do
+    context "when the other initials have periods" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "T.J.", last_name: "Smith") }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, score: 1.0, reasons: [])
+      end
+    end
+
+    context "when the other initials have a space" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "T J", last_name: "Smith") }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, score: 1.0, reasons: [])
+      end
+    end
+
+    context "when only the first letter of the other name is a capital" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "Tj", last_name: "Smith") }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, score: 1.0, reasons: [])
+      end
+    end
+
+    context "when the initials before another first name have a space" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "DJ MARIE", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "D J Marie", last_name: "Smith") }
+
+      it "is 'exact'" do
+        expect(comparison).to have_attributes(level: :exact, score: 1.0, reasons: [])
+      end
+    end
+
+    context "when they stand for a first and middle name" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "Thomas James", last_name: "Smith") }
+
+      it "is 'possible' because of 'first_initial' and 'middle_initial'" do
+        expect(comparison).to have_attributes(level: :possible, score: 0.8105, reasons: %i[first_initial middle_initial])
+      end
+    end
+
+    context "when only the first one stands for a name" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "Thomas", last_name: "Smith") }
+
+      it "is 'possible' because of 'first_initial' and 'middle_name_missing'" do
+        expect(comparison).to have_attributes(level: :possible, score: 0.7789, reasons: %i[first_initial middle_name_missing])
+      end
+    end
+
+    context "when the other name has only the first initial" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "T", last_name: "Smith") }
+
+      it "is 'possible' because of 'middle_name_missing'" do
+        expect(comparison).to have_attributes(level: :possible, score: 0.84, reasons: [:middle_name_missing])
+      end
+    end
+  end
+
+  describe "Comparing names with a title and a preferred name in the :first_name field" do
+    context "when only the titles are the same" do
+      let(:name1) { Nomenclator.parse_fields(first_name: "Dr. (Meg)", last_name: "Smith") }
+      let(:name2) { Nomenclator.parse_fields(first_name: "Dr. (Tom)", last_name: "Smith") }
+
+      it "is 'none' because of 'first_name_conflict'" do
+        expect(comparison).to have_attributes(level: :none, reasons: [:first_name_conflict])
+      end
+    end
+  end
+
   describe "Keeping a middle initial out of the first name" do
     context "with 'Eric A.' and 'Erica'" do
       let(:input1) { "Eric A. Smith" }

@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+### Changed
+
+- `parse` and `parse_fields` keep initials without spaces or periods together at the start of a first name, so "TJ Smith" has the first name "TJ" instead of the first name "T." and the middle name "J.". `standard_name` returns "TJ Smith" instead of "T. Smith". Names still compare the same way, and `initials` and `match_key` are the same.
+- `parse` and `parse_fields` keep a `first_name` field with only initials whole, so "D.J." and "D J" have the first name "D. J." instead of the first name "D." and the middle name "J.". Text such as "D.J. Smith" is still split.
+- `first_initials` returns every initial of these names, so "TJ" returns "TJ" instead of "T", and `citation_name` returns only the first, so "TJ Smith" becomes "Smith T" instead of "Smith TJ"
+- `initials`, `match_key` and `compare` read a first name such as "TJ" as separate initials when it is passed to `PersonName.new`, so its `match_key` is "smith t" instead of "smith tj", the same as for a parsed name
+
+### Fixed
+
+- `parse` and `parse_fields` use a title or nickname as the first name when it is all there is in a `first_name` field, so "Rev" and "(Meg)" with the last name "Harlow" become "Rev Harlow" and "Meg Harlow" instead of "Harlow". These names are no longer incomplete, so they can be compared. The title is no longer in `titles`, so the `salutation` for "Rev" is "Mx. Harlow" instead of "Rev. Harlow", and its `formal_name` is "Rev Harlow" instead of "Rev. Harlow". A title with a nickname, such as "Dr. (Meg)" or "Rev. and Dr. (Meg)", is still a title and only the nickname becomes the first name, even when the nickname is also a suffix or credential, as in "Dr. (Junior)", and a title that is also in the `titles` field, including joined titles such as "Rev. and Dr.", is not used as the first name. Neither is a title when another field has a nickname, so "Dr." with the `preferred_name` "Meg" still has the title "Dr." and no first name.
+- `parse`, `parse_text` and `parse_fields` leave "and" or "&" out of `titles` when the title after it is used as a name, so "Rev. and Dr." with the last name "Harlow" has the title "Rev." instead of "Rev. and"
+- `parse` and `parse_fields` keep titles only once when they are joined in one place and separate in another, so "Rev. and Dr. Meg" with the title "Dr." has the title "Rev. and Dr." instead of both "Dr." and "Rev. and Dr."
+- `parse` and `parse_fields` keep a middle name only once when it is also at the end of the `first_name` field, so "EVAN C" with the middle name "CHARLES" becomes "Evan Charles" instead of "Evan C. Charles", and "MARY ANN" with the middle name "ANN" becomes "Mary Ann" instead of "Mary Ann Ann". This includes middle names with more than one word, so "MARY ANN LOUISE" with the middle name "ANN LOUISE" becomes "Mary Ann Louise".
+
 ## [0.6.2] - 2027-01-01
 
 ### Added

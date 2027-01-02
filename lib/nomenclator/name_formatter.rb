@@ -98,11 +98,12 @@ module Nomenclator
       when :first_initial
         extract_first_initial(:first_name)
       when :first_initials
-        extract_initials(:first_name)
+        first_name = TextNormalizer.call(@parts[:first_name])
+        InitialsExtractor.call(Vocabulary::Initials.separate_first_word(first_name))
       when :middle_initial
         extract_first_initial(:middle_name)
       when :middle_initials
-        extract_initials(:middle_name)
+        InitialsExtractor.call(TextNormalizer.call(@parts[:middle_name]))
       when :last_initial
         extract_first_initial(:last_name)
       when :name_suffix_without_period
@@ -116,10 +117,6 @@ module Nomenclator
 
     def extract_first_initial(part_name)
       InitialsExtractor.extract_first(TextNormalizer.call(@parts[part_name]))
-    end
-
-    def extract_initials(part_name)
-      InitialsExtractor.call(TextNormalizer.call(@parts[part_name]))
     end
 
     def join_list(values, separator:)

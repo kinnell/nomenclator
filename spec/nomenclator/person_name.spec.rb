@@ -349,6 +349,46 @@ RSpec.describe Nomenclator::PersonName do
         expect(output).to eq("EN")
       end
     end
+
+    context "with unbroken initials as the first name" do
+      let(:name) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+
+      it "returns each of them" do
+        expect(output).to eq("TJS")
+      end
+    end
+
+    context "with unbroken initials before another first name" do
+      let(:name) { Nomenclator.parse_fields(first_name: "DJ MARIE", last_name: "Smith") }
+
+      it "returns each of them" do
+        expect(output).to eq("DJMS")
+      end
+    end
+
+    context "with initials that are also a title" do
+      let(:name) { Nomenclator.parse_fields(first_name: "LT", last_name: "Smith") }
+
+      it "returns each of them" do
+        expect(output).to eq("LTS")
+      end
+    end
+
+    context "with 'MD' as the first name" do
+      let(:name) { described_class.new(first_name: "MD", last_name: "Smith") }
+
+      it "returns one letter for it" do
+        expect(output).to eq("MS")
+      end
+    end
+
+    context "with a title as the first name" do
+      let(:name) { described_class.new(first_name: "MR", last_name: "Smith") }
+
+      it "returns one letter for it" do
+        expect(output).to eq("MS")
+      end
+    end
   end
 
   describe "Keeping each initial in one piece" do
@@ -461,6 +501,30 @@ RSpec.describe Nomenclator::PersonName do
 
       it "returns nil" do
         expect(output).to be_nil
+      end
+    end
+
+    context "with unbroken initials" do
+      let(:name) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+
+      it "returns each of them" do
+        expect(output).to eq("TJ")
+      end
+    end
+
+    context "with unbroken initials passed to #format_as" do
+      let(:output) { described_class.new(last_name: "Smith").format_as("%{first_initials}", first_name: " TJ ") }
+
+      it "returns each of them" do
+        expect(output).to eq("TJ")
+      end
+    end
+
+    context "with a zero-width space before unbroken initials passed to #format_as" do
+      let(:output) { described_class.new(last_name: "Smith").format_as("%{first_initials}", first_name: "\u200BTJ") }
+
+      it "returns each of them" do
+        expect(output).to eq("TJ")
       end
     end
   end
@@ -1429,6 +1493,30 @@ RSpec.describe Nomenclator::PersonName do
 
       it "returns empty text" do
         expect(output).to eq("")
+      end
+    end
+
+    context "with unbroken initials as the first name" do
+      let(:name) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+
+      it "uses only the first one" do
+        expect(output).to eq("Smith T")
+      end
+    end
+
+    context "with initials and periods in the :first_name field" do
+      let(:name) { Nomenclator.parse_fields(first_name: "T.J.", last_name: "Smith") }
+
+      it "uses only the first one" do
+        expect(output).to eq("Smith T")
+      end
+    end
+
+    context "with initials and a space in the :first_name field" do
+      let(:name) { Nomenclator.parse_fields(first_name: "T J", last_name: "Smith") }
+
+      it "uses only the first one" do
+        expect(output).to eq("Smith T")
       end
     end
   end
@@ -2846,6 +2934,38 @@ RSpec.describe Nomenclator::PersonName do
 
       it "is different" do
         expect(name1.match_key).not_to eq(name2.match_key)
+      end
+    end
+
+    context "with unbroken initials as the first name" do
+      let(:name) { Nomenclator.parse_fields(first_name: "TJ", last_name: "Smith") }
+
+      it "uses only the first one" do
+        expect(name.match_key).to eq("smith t")
+      end
+    end
+
+    context "with initials that are also a title" do
+      let(:name) { Nomenclator.parse_fields(first_name: "LT", last_name: "Smith") }
+
+      it "uses only the first one" do
+        expect(name.match_key).to eq("smith l")
+      end
+    end
+
+    context "with 'MD' as the first name" do
+      let(:name) { described_class.new(first_name: "MD", last_name: "Smith") }
+
+      it "uses the whole word" do
+        expect(name.match_key).to eq("smith md")
+      end
+    end
+
+    context "with a title as the first name" do
+      let(:name) { described_class.new(first_name: "MR", last_name: "Smith") }
+
+      it "uses the whole word" do
+        expect(name.match_key).to eq("smith mr")
       end
     end
   end

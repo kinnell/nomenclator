@@ -43,7 +43,7 @@ module Nomenclator
     def call
       return build_name(@fields) if organization_name_included?
 
-      first_name_field = read_field(:first_name)
+      first_name_field = read_first_name_field
       middle_name_field = read_field(:middle_name)
       last_name_field = read_field(:last_name)
       fields_with_first_name_first = [first_name_field, middle_name_field, last_name_field]
@@ -61,7 +61,7 @@ module Nomenclator
       credentials_in_names = fields_with_last_name_first.flat_map(&:credentials)
 
       build_name({
-        titles: titles | titles_in_names,
+        titles: add_titles(titles_in_names, to: titles),
         first_name: Parts::FirstName.new(first_name_words).value,
         preferred_name: find_first_value(preferred_name, *preferred_names_in_names),
         middle_name: Parts::MiddleName.new(middle_name_words).value,
@@ -96,6 +96,10 @@ module Nomenclator
       values.find { |value| !TextNormalizer.call(value).empty? }
     end
 
+    def too_long?(texts)
+      texts.join(" ").length > IssueDetector::MAXIMUM_LENGTH
+    end
+
     def normalize_list(field_name)
       values = Array(@fields[field_name]).map { |value| TextNormalizer.call(value) }
       values.reject(&:empty?)
@@ -105,19 +109,29 @@ module Nomenclator
     ## Fields
     ############################################################################
 
-    def read_field(field_name)
-      text = TextNormalizer.call(@fields[field_name])
-      name_text = NameText.new(text)
+    def read_first_name_field
+      name_text = build_name_text(:first_name)
+      field = begin
+        if only_titles?(name_text) && name_text.preferred_name
+          read_preferred_name_as_first_name(name_text)
+        elsif only_titles?(name_text) && preferred_name_in_other_field?
+          Field.new(words: [], preferred_name: nil, titles: read_titles(name_text))
+        else
+          read_field(:first_name, name_text: name_text)
+        end
+      end
+
+      return field unless only_provided_title?(field.words)
+
+      field.with(words: [], titles: read_titles(name_text) + field.titles)
+    end
+
+    def read_field(field_name, name_text: build_name_text(field_name))
       preferred_name = capitalize_preferred_name(name_text.preferred_name)
       segment = Segment.new(read_words(name_text))
 
       suffix_movable = FIELD_NAMES_WITH_MOVABLE_SUFFIX.include?(field_name) && segment.only_unmistakable_suffixes?
       return Field.new(words: [], preferred_name: preferred_name, name_suffix: segment.first.text) if suffix_movable
-
-      if field_name == :first_name && only_title?(segment)
-        title = Vocabulary::Titles.standardize(segment.first.text)
-        return Field.new(words: [], preferred_name: preferred_name, titles: [title])
-      end
 
       return Field.new(words: segment.words, preferred_name: preferred_name) unless segment.size > 1
 
@@ -138,15 +152,71 @@ module Nomenclator
       Field.new(**field_parts)
     end
 
+    def build_name_text(field_name)
+      text = TextNormalizer.call(@fields[field_name])
+      NameText.new(text)
+    end
+
     def capitalize_preferred_name(preferred_name)
       Parts::PreferredName.from_text(preferred_name).value
     end
 
-    def only_title?(segment)
-      return false unless segment.one? && segment.first.title?
+    def only_titles?(name_text)
+      build_title_extractor(name_text).remaining_segments == [OTHER_FIELD_SEGMENT]
+    end
 
-      title = segment.first.text
-      !Vocabulary::Titles.also_used_as_name?(title) && !Vocabulary::Titles.resembles_initials?(title)
+    def preferred_name_in_other_field?
+      preferred_names_in_names = %i[middle_name last_name].map { |field_name| build_name_text(field_name).preferred_name }
+      !find_first_value(@fields[:preferred_name], *preferred_names_in_names).nil?
+    end
+
+    def read_preferred_name_as_first_name(name_text)
+      field = read_field(:first_name, name_text: NameText.new(name_text.preferred_name))
+      field.with(titles: read_titles(name_text) + field.titles)
+    end
+
+    def read_titles(name_text)
+      Parts::Titles.new(build_title_extractor(name_text).words).value
+    end
+
+    def build_title_extractor(name_text)
+      segment = Segment.new(read_words(name_text))
+      Extractors::Titles.new([OTHER_FIELD_SEGMENT, segment])
+    end
+
+    def only_provided_title?(first_name_words)
+      return false unless first_name_words.one? && first_name_words.first.unmistakable_title?
+
+      title = Vocabulary::Titles.standardize(first_name_words.first.text)
+      provided_titles = normalize_list(:titles).flat_map { |provided_title| separate_joined_titles(provided_title) }
+      provided_titles.include?(title)
+    end
+
+    def add_titles(new_titles, to:)
+      return to | new_titles if [to.uniq, new_titles.uniq].any? { |titles| too_long?(titles) }
+
+      new_titles.reduce(to.uniq) do |titles, new_title|
+        next titles if titles.any? { |title| title_includes?(title, new_title) }
+
+        other_titles = titles.reject { |title| title_includes?(new_title, title) }
+        [*other_titles, new_title]
+      end
+    end
+
+    def title_includes?(longer_title, title)
+      return false if titles_joined?(title) && !titles_joined?(longer_title)
+
+      missing_titles = separate_joined_titles(title) - separate_joined_titles(longer_title)
+      missing_titles.empty?
+    end
+
+    def titles_joined?(title)
+      title.split.any? { |word| Vocabulary::Titles.connecting_word?(word) }
+    end
+
+    def separate_joined_titles(title)
+      titles = title.split.reject { |word| Vocabulary::Titles.connecting_word?(word) }
+      titles.map { |title_word| Vocabulary::Titles.standardize(title_word) }
     end
 
     def separate_first_and_middle_name_words(first_name_field_words, middle_name_field_words)
@@ -155,8 +225,35 @@ module Nomenclator
       return Parts::FirstName.new(first_name_words).separate_middle_initials if middle_name_field_words.empty?
 
       middle_name_words = Parts::MiddleName.new(middle_name_field_words).separate_initials
+      name_too_long = [first_name_words, middle_name_words].any? { |words| too_long?(words.map(&:text)) }
+      return [first_name_words, middle_name_words] if name_too_long
 
-      [first_name_words, middle_name_words]
+      remove_repeated_middle_name(first_name_words, middle_name_words)
+    end
+
+    def remove_repeated_middle_name(first_name_words, middle_name_words)
+      return [first_name_words, middle_name_words] if first_name_words.all?(&:single_initial?)
+
+      repeated_words = find_repeated_words(first_name_words, middle_name_words)
+      return [first_name_words, middle_name_words] if repeated_words.empty?
+
+      words_before_repeated_words = first_name_words.take(first_name_words.size - repeated_words.size)
+      words_kept_in_first_name = repeated_words.take_while { |word| !word.single_initial? }
+      remaining_first_name_words = words_before_repeated_words + words_kept_in_first_name
+      remaining_middle_name_words = middle_name_words.drop(words_kept_in_first_name.size)
+
+      remove_repeated_middle_name(remaining_first_name_words, remaining_middle_name_words)
+    end
+
+    def find_repeated_words(first_name_words, middle_name_words)
+      maximum_word_count = [first_name_words.size - 1, middle_name_words.size].min
+
+      repeated_word_count = maximum_word_count.downto(1).find do |word_count|
+        word_pairs = first_name_words.last(word_count).zip(middle_name_words)
+        word_pairs.all? { |first_name_word, middle_name_word| first_name_word.stands_for?(middle_name_word) }
+      end
+
+      repeated_word_count ? first_name_words.last(repeated_word_count) : []
     end
 
     def separate_name_suffix_and_credentials(name_suffix)

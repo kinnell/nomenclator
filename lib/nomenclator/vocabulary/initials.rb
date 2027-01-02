@@ -25,8 +25,6 @@ module Nomenclator
           word.match?(PUNCTUATED_INITIALS_REGEXP)
         end
 
-        private
-
         def unpunctuated?(word)
           return false unless LetterCase.single_cased?(word)
           return false if NameWords.resembles_initials?(word)
@@ -35,6 +33,19 @@ module Nomenclator
           return true if lowercase_word.match?(CONSONANTS_ONLY_REGEXP)
 
           vowel_then_consonant?(word)
+        end
+
+        def used_as_first_name?(word)
+          return false if NameWords.first_name_resembling_initials?(word) || Titles.unmistakable?(word)
+
+          unpunctuated?(word)
+        end
+
+        def separate_first_word(name)
+          first_word, *other_words = name.to_s.split
+          return name unless first_word && used_as_first_name?(first_word)
+
+          [*first_word.chars, *other_words].join(" ")
         end
       end
     end

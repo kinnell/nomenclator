@@ -18,6 +18,10 @@ module Nomenclator
           !find_standard_form(word).nil?
         end
 
+        def unmistakable?(word)
+          recognized?(word) && !also_used_as_name?(word) && !resembles_initials?(word)
+        end
+
         def also_used_as_name?(word)
           !word.end_with?(".") && TITLES_ALSO_USED_AS_NAMES.include?(normalize_for_lookup(word))
         end

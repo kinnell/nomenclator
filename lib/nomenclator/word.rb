@@ -119,6 +119,10 @@ module Nomenclator
       @title = Vocabulary::Titles.recognized?(@text)
     end
 
+    def unmistakable_title?
+      Vocabulary::Titles.unmistakable?(@text)
+    end
+
     def credential?
       return @credential if defined?(@credential)
 
@@ -190,6 +194,14 @@ module Nomenclator
       Vocabulary::Initials.single?(@text)
     end
 
+    def unpunctuated_initials?
+      Vocabulary::Initials.unpunctuated?(@text)
+    end
+
+    def initials_used_as_first_name?
+      Vocabulary::Initials.used_as_first_name?(@text)
+    end
+
     def vowel_then_consonant?
       Vocabulary::Initials.vowel_then_consonant?(@text)
     end
@@ -216,6 +228,13 @@ module Nomenclator
 
     def punctuation_only?
       @text.match?(PUNCTUATION_ONLY_REGEXP)
+    end
+
+    def stands_for?(word)
+      normalized_text = TextNormalizer.normalize_for_comparison(@text)
+      normalized_word = TextNormalizer.normalize_for_comparison(word.text)
+
+      single_initial? ? normalized_word.start_with?(normalized_text) : normalized_word == normalized_text
     end
 
     def symbols_only?

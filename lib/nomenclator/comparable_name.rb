@@ -82,7 +82,8 @@ module Nomenclator
 
     def first_and_middle_name_words
       @first_and_middle_name_words ||= begin
-        first_and_middle_names = [@person_name.first_name, @person_name.middle_name].compact
+        first_name = Vocabulary::Initials.separate_first_word(@person_name.first_name)
+        first_and_middle_names = [first_name, @person_name.middle_name].compact
         split_into_words(first_and_middle_names.join(" "))
       end
     end

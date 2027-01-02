@@ -43,7 +43,11 @@ name = Nomenclator.parse(first_name: "JOHN A", last_name: "SMITH JR")
 name.full_name      # => "John A. Smith Jr."
 ```
 
-A `first_name` field keeps all of its words except for middle initials, so "Mary Ann B" has the first name "Mary Ann" and the middle name "B.". Text has no such separation, so "Mary Ann Smith" has the first name "Mary" and the middle name "Ann".
+A `first_name` field keeps all of its words except for middle initials, so "Mary Ann B" has the first name "Mary Ann" and the middle name "B.". A field with only initials is kept whole, so "D.J." has the first name "D. J.". A field with only a title or a nickname, such as "Rev" or "(Meg)", uses it as the first name, unless the title is also in the `titles` field or another field has a nickname. With both, as in "Dr. (Meg)", the nickname is the first name. A middle name that is also at the end of the `first_name` field is only kept once, so "Evan C" with the middle name "Charles" is "Evan Charles".
+
+Text has no such separation, so "Mary Ann Smith" has the first name "Mary" and the middle name "Ann", and "D.J. Smith" has the first name "D." and the middle name "J.".
+
+Initials without spaces or periods at the start of a first name stay together in both, so "TJ Smith" has the first name "TJ".
 
 Use `parse_text` or `parse_fields` to accept only one of them, and `parse!` to raise a `Nomenclator::InvalidNameError` for a name that is not [valid](#validating).
 

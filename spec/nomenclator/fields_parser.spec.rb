@@ -343,8 +343,8 @@ RSpec.describe "Parsing separate fields into a Person Name" do
     context "with joined initials" do
       let(:fields) { { first_name: "J.R.", last_name: "Smith" } }
 
-      it "separates them" do
-        expect(name).to have_attributes(first_name: "J.", middle_name: "R.", last_name: "Smith", name_suffix: nil)
+      it "keeps them all as the first name" do
+        expect(name).to have_attributes(first_name: "J. R.", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
@@ -520,7 +520,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "LT", last_name: "SMITH" } }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(titles: [], first_name: "L.", middle_name: "T.", last_name: "Smith")
+        expect(name).to have_attributes(titles: [], first_name: "LT", middle_name: nil, last_name: "Smith")
       end
     end
 
@@ -536,7 +536,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "AJ", last_name: "SMITH" } }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(first_name: "A.", middle_name: "J.", last_name: "Smith")
+        expect(name).to have_attributes(first_name: "AJ", middle_name: nil, last_name: "Smith")
       end
     end
 
@@ -552,23 +552,23 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "JR", last_name: "Smith" } }
 
       it "reads it as initials" do
-        expect(name).to have_attributes(first_name: "J.", middle_name: "R.", last_name: "Smith", name_suffix: nil)
+        expect(name).to have_attributes(first_name: "JR", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
     context "with only 'MR'" do
       let(:fields) { { first_name: "MR", last_name: "SMITH" } }
 
-      it "moves it to the :titles" do
-        expect(name).to have_attributes(titles: ["Mr."], first_name: nil, middle_name: nil, last_name: "Smith", name_suffix: nil)
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(titles: [], first_name: "Mr", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
     context "with only 'Mrs'" do
       let(:fields) { { first_name: "Mrs", last_name: "Smith" } }
 
-      it "moves it to the :titles" do
-        expect(name).to have_attributes(titles: ["Mrs."], first_name: nil, middle_name: nil, last_name: "Smith", name_suffix: nil)
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(titles: [], first_name: "Mrs", middle_name: nil, last_name: "Smith", name_suffix: nil)
       end
     end
 
@@ -593,6 +593,965 @@ RSpec.describe "Parsing separate fields into a Person Name" do
 
       it "reads the credentials" do
         expect(name).to have_attributes(first_name: nil, last_name: "Smith", credentials: %w[MD JD])
+      end
+    end
+  end
+
+  describe "Keeping unbroken initials together in the :first_name field" do
+    context "with two initials in capitals" do
+      let(:fields) { { first_name: "TJ", last_name: "Smith" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, standard_name: "TJ Smith", full_name: "TJ Smith")
+      end
+    end
+
+    context "with two initials in lowercase" do
+      let(:fields) { { first_name: "tj", last_name: "Smith" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, standard_name: "TJ Smith", full_name: "TJ Smith")
+      end
+    end
+
+    context "when the first initial is a vowel" do
+      let(:fields) { { first_name: "AJ", last_name: "HARLOW" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "AJ", middle_name: nil, standard_name: "AJ Harlow", full_name: "AJ Harlow")
+      end
+    end
+
+    context "with three initials" do
+      let(:fields) { { first_name: "MST", last_name: "Harlow" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "MST", middle_name: nil, standard_name: "MST Harlow", full_name: "MST Harlow")
+      end
+    end
+
+    context "with a suffix in the :last_name field" do
+      let(:fields) { { first_name: "DJ", last_name: "HARLOW JR" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "DJ", middle_name: nil, standard_name: "DJ Harlow", full_name: "DJ Harlow Jr.", name_suffix: "Jr.")
+      end
+    end
+
+    context "with another name after the initials" do
+      let(:fields) { { first_name: "DJ MARIE", last_name: "Smith" } }
+
+      it "keeps both as the first name" do
+        expect(name).to have_attributes(first_name: "DJ Marie", middle_name: nil, standard_name: "DJ Marie Smith", full_name: "DJ Marie Smith")
+      end
+    end
+
+    context "with a middle initial after the initials" do
+      let(:fields) { { first_name: "TJ A", last_name: "Smith" } }
+
+      it "moves only the middle initial to the middle name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: "A.", standard_name: "TJ Smith", full_name: "TJ A. Smith")
+      end
+    end
+
+    context "with an initial in the :middle_name field" do
+      let(:fields) { { first_name: "TJ", middle_name: "A", last_name: "Smith" } }
+
+      it "keeps the two fields apart" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: "A.", standard_name: "TJ Smith", full_name: "TJ A. Smith")
+      end
+    end
+
+    context "with a title before the initials" do
+      let(:fields) { { first_name: "Dr. TJ", last_name: "Smith" } }
+
+      it "moves only the title" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, standard_name: "TJ Smith", full_name: "TJ Smith", titles: ["Dr."])
+      end
+    end
+
+    context "with lowercase initials that are also a suffix" do
+      let(:fields) { { first_name: "sr", last_name: "Smith" } }
+
+      it "keeps them together in capitals" do
+        expect(name).to have_attributes(first_name: "SR", middle_name: nil, standard_name: "SR Smith", full_name: "SR Smith", name_suffix: nil)
+      end
+    end
+  end
+
+  describe "Keeping separated initials whole in the :first_name field" do
+    context "with periods" do
+      let(:fields) { { first_name: "D.J.", last_name: "Smith" } }
+
+      it "keeps them all as the first name" do
+        expect(name).to have_attributes(first_name: "D. J.", middle_name: nil, standard_name: "D. J. Smith", full_name: "D. J. Smith")
+      end
+    end
+
+    context "with a space" do
+      let(:fields) { { first_name: "D J", last_name: "Smith" } }
+
+      it "keeps them all as the first name" do
+        expect(name).to have_attributes(first_name: "D. J.", middle_name: nil, standard_name: "D. J. Smith", full_name: "D. J. Smith")
+      end
+    end
+  end
+
+  describe "Telling initials from names in the :first_name field" do
+    context "with one initial" do
+      let(:fields) { { first_name: "J", last_name: "Smith" } }
+
+      it "adds the period" do
+        expect(name).to have_attributes(first_name: "J.", middle_name: nil, standard_name: "J. Smith", full_name: "J. Smith")
+      end
+    end
+
+    context "with 'Tj'" do
+      let(:fields) { { first_name: "Tj", last_name: "Smith" } }
+
+      it "keeps it as it is" do
+        expect(name).to have_attributes(first_name: "Tj", middle_name: nil, standard_name: "Tj Smith", full_name: "Tj Smith")
+      end
+    end
+
+    context "with a middle initial" do
+      let(:fields) { { first_name: "JOHN A", last_name: "Smith" } }
+
+      it "moves it to the middle name" do
+        expect(name).to have_attributes(first_name: "John", middle_name: "A.", standard_name: "John Smith", full_name: "John A. Smith")
+      end
+    end
+
+    context "with unbroken initials after a first name" do
+      let(:fields) { { first_name: "DAVID RF", last_name: "Smith" } }
+
+      it "separates them as the middle name" do
+        expect(name).to have_attributes(first_name: "David", middle_name: "R. F.", standard_name: "David Smith", full_name: "David R. F. Smith")
+      end
+    end
+
+    context "with two words and a middle initial" do
+      let(:fields) { { first_name: "Mary Ann B", last_name: "Smith" } }
+
+      it "moves only the initial to the middle name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "B.", standard_name: "Mary Ann Smith", full_name: "Mary Ann B. Smith")
+      end
+    end
+
+    context "with 'MD'" do
+      let(:fields) { { first_name: "MD", last_name: "Hossain" } }
+
+      it "reads it as a name" do
+        expect(name).to have_attributes(first_name: "Md", middle_name: nil, standard_name: "Md Hossain", full_name: "Md Hossain")
+      end
+    end
+
+    context "with 'JO'" do
+      let(:fields) { { first_name: "JO", last_name: "Harlow" } }
+
+      it "reads it as a name" do
+        expect(name).to have_attributes(first_name: "Jo", middle_name: nil, standard_name: "Jo Harlow", full_name: "Jo Harlow")
+      end
+    end
+
+    context "with 'NG'" do
+      let(:fields) { { first_name: "NG", last_name: "Harlow" } }
+
+      it "reads it as a name" do
+        expect(name).to have_attributes(first_name: "Ng", middle_name: nil, standard_name: "Ng Harlow", full_name: "Ng Harlow")
+      end
+    end
+
+    context "with 'AL'" do
+      let(:fields) { { first_name: "AL", last_name: "Smith" } }
+
+      it "reads it as a name" do
+        expect(name).to have_attributes(first_name: "Al", middle_name: nil, standard_name: "Al Smith", full_name: "Al Smith")
+      end
+    end
+
+    context "with 'DO' as the :last_name" do
+      let(:fields) { { first_name: "LINH", last_name: "DO" } }
+
+      it "reads it as a name" do
+        expect(name).to have_attributes(first_name: "Linh", middle_name: nil, standard_name: "Linh Do", full_name: "Linh Do")
+      end
+    end
+
+    context "with a preferred name after the first name" do
+      let(:fields) { { first_name: "Margaret (Meg)", last_name: "Smith" } }
+
+      it "leaves the preferred name out of the first name" do
+        expect(name).to have_attributes(first_name: "Margaret", middle_name: nil, standard_name: "Margaret Smith", full_name: "Margaret Smith", preferred_name: "Meg")
+      end
+    end
+
+    context "with a title before the first name" do
+      let(:fields) { { first_name: "Dr. John", last_name: "Smith" } }
+
+      it "leaves the title out of the first name" do
+        expect(name).to have_attributes(first_name: "John", middle_name: nil, standard_name: "John Smith", full_name: "John Smith", titles: ["Dr."])
+      end
+    end
+  end
+
+  describe "Keeping a :first_name field with only a title or a preferred name" do
+    context "with only 'Rev'" do
+      let(:fields) { { first_name: "Rev", last_name: "Harlow" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(first_name: "Rev", middle_name: nil, standard_name: "Rev Harlow", full_name: "Rev Harlow", titles: [])
+      end
+    end
+
+    context "with only 'Dr'" do
+      let(:fields) { { first_name: "Dr", last_name: "Harlow" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(first_name: "Dr", middle_name: nil, standard_name: "Dr Harlow", full_name: "Dr Harlow", titles: [])
+      end
+    end
+
+    context "with only 'Dr.'" do
+      let(:fields) { { first_name: "Dr.", last_name: "Harlow" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(first_name: "Dr.", middle_name: nil, standard_name: "Dr. Harlow", full_name: "Dr. Harlow", titles: [])
+      end
+    end
+
+    context "with only 'SGT'" do
+      let(:fields) { { first_name: "SGT", last_name: "Harlow" } }
+
+      it "does not read it as initials" do
+        expect(name).to have_attributes(first_name: "Sgt", middle_name: nil, standard_name: "Sgt Harlow", full_name: "Sgt Harlow", titles: [])
+      end
+    end
+
+    context "with only a preferred name in parentheses" do
+      let(:fields) { { first_name: "(Meg)", last_name: "Smith" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, standard_name: "Meg Smith", full_name: "Meg Smith", preferred_name: nil)
+      end
+    end
+
+    context "with only initials in parentheses" do
+      let(:fields) { { first_name: "(TJ)", last_name: "Smith" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: nil, standard_name: "TJ Smith", full_name: "TJ Smith", preferred_name: nil)
+      end
+    end
+
+    context "with a title and a name in parentheses" do
+      let(:fields) { { first_name: "(Dr. Bob)", last_name: "Smith" } }
+
+      it "moves the title to the :titles" do
+        expect(name).to have_attributes(first_name: "Bob", middle_name: nil, standard_name: "Bob Smith", full_name: "Bob Smith", titles: ["Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with a title before a preferred name in parentheses" do
+      let(:fields) { { first_name: "Dr. (Meg)", last_name: "Smith" } }
+
+      it "moves the title to the :titles and keeps the preferred name as the first name" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, standard_name: "Meg Smith", formal_name: "Dr. Meg Smith", titles: ["Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with two titles before a preferred name in parentheses" do
+      let(:fields) { { first_name: "Rev. Dr. (Meg)", last_name: "Smith" } }
+
+      it "moves both titles to the :titles" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, formal_name: "Rev. Dr. Meg Smith", titles: ["Rev.", "Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with titles joined by 'and' before a preferred name in parentheses" do
+      let(:fields) { { first_name: "Rev. and Dr. (Meg)", last_name: "Smith" } }
+
+      it "keeps the titles together in the :titles" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, formal_name: "Rev. and Dr. Meg Smith", titles: ["Rev. and Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with titles joined by '&' before a preferred name in parentheses" do
+      let(:fields) { { first_name: "Rev. & Dr. (Meg)", last_name: "Smith" } }
+
+      it "keeps the titles together in the :titles" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, formal_name: "Rev. & Dr. Meg Smith", titles: ["Rev. & Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with 'The' and a title before a preferred name in parentheses" do
+      let(:fields) { { first_name: "The Rev. (Meg)", last_name: "Smith" } }
+
+      it "moves only the title to the :titles" do
+        expect(name).to have_attributes(first_name: "Meg", middle_name: nil, formal_name: "Rev. Meg Smith", titles: ["Rev."], preferred_name: nil)
+      end
+    end
+
+    context "with only 'The' before a preferred name in parentheses" do
+      let(:fields) { { first_name: "The (Meg)", last_name: "Smith" } }
+
+      it "does not read it as a title" do
+        expect(name).to have_attributes(first_name: "The", middle_name: nil, titles: [], preferred_name: "Meg")
+      end
+    end
+
+    context "with a title and 'and' without a second title before a preferred name" do
+      let(:fields) { { first_name: "Rev. and (Meg)", last_name: "Smith" } }
+
+      it "does not read 'and' as part of the title" do
+        expect(name).to have_attributes(first_name: "And", middle_name: nil, titles: ["Rev."], preferred_name: "Meg")
+      end
+    end
+
+    context "with a title before a preferred name that is also a suffix" do
+      let(:fields) { { first_name: "Dr. (Junior)", last_name: "Smith" } }
+
+      it "keeps the preferred name as the first name" do
+        expect(name).to have_attributes(first_name: "Junior", middle_name: nil, formal_name: "Dr. Junior Smith", titles: ["Dr."], preferred_name: nil, name_suffix: nil)
+      end
+    end
+
+    context "with a title before a preferred name that is also a credential" do
+      let(:fields) { { first_name: "Dr. (RN)", last_name: "Smith" } }
+
+      it "keeps the preferred name as the first name" do
+        expect(name).to have_attributes(first_name: "RN", middle_name: nil, titles: ["Dr."], preferred_name: nil, credentials: [])
+      end
+    end
+
+    context "with a title before a preferred name with a suffix" do
+      let(:fields) { { first_name: "Dr. (Bob Jr.)", last_name: "Smith" } }
+
+      it "moves the suffix to the :name_suffix" do
+        expect(name).to have_attributes(first_name: "Bob", middle_name: nil, full_name: "Bob Smith Jr.", titles: ["Dr."], preferred_name: nil, name_suffix: "Jr.")
+      end
+    end
+
+    context "with a title before a preferred name with another title" do
+      let(:fields) { { first_name: "Rev. (Dr. Bob)", last_name: "Smith" } }
+
+      it "moves both titles to the :titles in the same order" do
+        expect(name).to have_attributes(first_name: "Bob", middle_name: nil, formal_name: "Rev. Dr. Bob Smith", titles: ["Rev.", "Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with the same title before and inside the parentheses" do
+      let(:fields) { { first_name: "Dr. (Dr. Bob)", last_name: "Smith" } }
+
+      it "keeps the title only once" do
+        expect(name).to have_attributes(first_name: "Bob", middle_name: nil, formal_name: "Dr. Bob Smith", titles: ["Dr."], preferred_name: nil)
+      end
+    end
+
+    context "with a name that is also a title before a preferred name" do
+      let(:fields) { { first_name: "Dean (Meg)", last_name: "Smith" } }
+
+      it "keeps the name as the first name" do
+        expect(name).to have_attributes(first_name: "Dean", middle_name: nil, standard_name: "Dean Smith", titles: [], preferred_name: "Meg")
+      end
+    end
+
+    context "with initials that are also a title before a preferred name" do
+      let(:fields) { { first_name: "LT (Tom)", last_name: "Smith" } }
+
+      it "keeps the initials as the first name" do
+        expect(name).to have_attributes(first_name: "LT", middle_name: nil, standard_name: "LT Smith", titles: [], preferred_name: "Tom")
+      end
+    end
+
+    context "with a title that is also in the :titles field" do
+      let(:fields) { { titles: ["Rev."], first_name: "Rev", last_name: "Harlow" } }
+
+      it "keeps it only in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev."], first_name: nil, formal_name: "Rev. Harlow", salutation: "Rev. Harlow", issues: [:incomplete_name])
+      end
+    end
+
+    context "with two titles that are also in the :titles field" do
+      let(:fields) { { titles: ["Rev.", "Dr."], first_name: "Rev Dr", last_name: "Harlow" } }
+
+      it "keeps them only in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev.", "Dr."], first_name: nil, formal_name: "Rev. Dr. Harlow", issues: [:incomplete_name])
+      end
+    end
+
+    context "with two titles that are also in the :titles field as one title" do
+      let(:fields) { { titles: "Rev. Dr.", first_name: "Rev. Dr.", last_name: "Harlow" } }
+
+      it "keeps them only in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev. Dr."], first_name: nil, formal_name: "Rev. Dr. Harlow", issues: [:incomplete_name])
+      end
+    end
+
+    context "with two titles when only the last one is in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev. Dr.", last_name: "Harlow" } }
+
+      it "adds the other title to the :titles" do
+        expect(name).to have_attributes(titles: ["Dr.", "Rev."], first_name: nil, issues: [:incomplete_name])
+      end
+    end
+
+    context "with titles joined by 'and' that are also in the :titles field" do
+      let(:fields) { { titles: ["Rev. and Dr."], first_name: "Rev. and Dr.", last_name: "Harlow" } }
+
+      it "keeps them only in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: nil, formal_name: "Rev. and Dr. Harlow", issues: [:multiple_people])
+      end
+    end
+
+    context "with all-caps titles joined by 'AND' that are also in the :titles field" do
+      let(:fields) { { titles: ["REV AND DR"], first_name: "REV AND DR", last_name: "HARLOW" } }
+
+      it "keeps them only in the :titles" do
+        expect(name).to have_attributes(titles: ["REV AND DR"], first_name: nil, last_name: "Harlow", issues: [:multiple_people])
+      end
+    end
+
+    context "with titles joined by 'and' that are separate in the :titles field" do
+      let(:fields) { { titles: ["Rev.", "Dr."], first_name: "Rev. and Dr.", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: nil, formal_name: "Rev. and Dr. Harlow", issues: [:multiple_people])
+      end
+    end
+
+    context "with titles joined by 'and' when only the last one is in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev. and Dr.", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: nil, formal_name: "Rev. and Dr. Harlow", issues: [:multiple_people])
+      end
+    end
+
+    context "with a title and a suffix when the title is in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Dr. Jr.", last_name: "Harlow" } }
+
+      it "keeps the title only in the :titles and the suffix" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: nil, name_suffix: "Jr.", issues: [:incomplete_name])
+      end
+    end
+
+    context "with three joined titles that are also in the :titles field in capitals" do
+      let(:fields) { { titles: ["REV AND DR AND PROF"], first_name: "Rev. and Dr. and Prof.", last_name: "Harlow" } }
+
+      it "keeps them only in the :titles" do
+        expect(name).to have_attributes(titles: ["REV AND DR AND PROF"], first_name: nil, issues: [:multiple_people])
+      end
+    end
+
+    context "with titles joined by 'and' when only the first one is in the :titles field" do
+      let(:fields) { { titles: ["Rev."], first_name: "Rev. and Dr.", last_name: "Harlow" } }
+
+      it "keeps the last title as the first name" do
+        expect(name).to have_attributes(titles: ["Rev."], first_name: "Dr.", formal_name: "Rev. Dr. Harlow", issues: [])
+      end
+    end
+
+    context "with titles joined by 'and' without a :titles field" do
+      let(:fields) { { first_name: "Rev. and Dr.", last_name: "Harlow" } }
+
+      it "leaves 'and' out of the :titles" do
+        expect(name).to have_attributes(titles: ["Rev."], first_name: "Dr.", formal_name: "Rev. Dr. Harlow", issues: [])
+      end
+    end
+
+    context "with a preferred name that is also a title in the :titles field" do
+      let(:fields) { { titles: ["Rev."], first_name: "(Rev)", last_name: "Harlow" } }
+
+      it "keeps it only in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev."], first_name: nil, preferred_name: nil, issues: [:incomplete_name])
+      end
+    end
+
+    context "with joined titles before a preferred name when the :titles field has them in capitals" do
+      let(:fields) { { titles: ["REV AND DR"], first_name: "REV AND DR (MEG)", last_name: "HARLOW" } }
+
+      it "keeps the titles only once" do
+        expect(name).to have_attributes(titles: ["REV AND DR"], first_name: "Meg", preferred_name: nil, last_name: "Harlow")
+      end
+    end
+
+    context "with joined titles before a preferred name when they are separate in the :titles field" do
+      let(:fields) { { titles: ["Rev.", "Dr."], first_name: "Rev. and Dr. (Meg)", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Meg", preferred_name: nil, formal_name: "Rev. and Dr. Meg Harlow")
+      end
+    end
+
+    context "with joined titles before a preferred name when a different title is in the :titles field" do
+      let(:fields) { { titles: ["Prof."], first_name: "Rev. and Dr. (Meg)", last_name: "Harlow" } }
+
+      it "adds the joined titles to the :titles" do
+        expect(name).to have_attributes(titles: ["Prof.", "Rev. and Dr."], first_name: "Meg", preferred_name: nil, last_name: "Harlow")
+      end
+    end
+
+    context "with a title and a :preferred_name" do
+      let(:fields) { { first_name: "Dr.", preferred_name: "Meg", last_name: "Smith" } }
+
+      it "keeps the title in the :titles and leaves the first name blank" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: nil, preferred_name: "Meg", salutation: "Dr. Smith", issues: [:incomplete_name])
+      end
+    end
+
+    context "with a title and a preferred name in the :middle_name field" do
+      let(:fields) { { first_name: "Dr.", middle_name: "(Meg)", last_name: "Smith" } }
+
+      it "keeps the title in the :titles and leaves the first name blank" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: nil, preferred_name: "Meg", middle_name: nil, salutation: "Dr. Smith")
+      end
+    end
+
+    context "with a title and a preferred name in the :last_name field" do
+      let(:fields) { { first_name: "Dr.", last_name: "Smith (Meg)" } }
+
+      it "keeps the title in the :titles and leaves the first name blank" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: nil, preferred_name: "Meg", last_name: "Smith", salutation: "Dr. Smith")
+      end
+    end
+
+    context "with two titles and a :preferred_name" do
+      let(:fields) { { first_name: "Rev. Dr.", preferred_name: "Meg", last_name: "Smith" } }
+
+      it "keeps both titles in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev.", "Dr."], first_name: nil, preferred_name: "Meg", salutation: "Rev. Dr. Smith")
+      end
+    end
+
+    context "with titles joined by 'and' and a :preferred_name" do
+      let(:fields) { { first_name: "Rev. and Dr.", preferred_name: "Meg", last_name: "Smith" } }
+
+      it "keeps the titles together in the :titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: nil, preferred_name: "Meg", salutation: "Rev. and Dr. Smith")
+      end
+    end
+
+    context "with a title that is also in the :titles field and a :preferred_name" do
+      let(:fields) { { titles: ["REV AND DR"], first_name: "REV AND DR", preferred_name: "MEG", last_name: "SMITH" } }
+
+      it "keeps the title only once" do
+        expect(name).to have_attributes(titles: ["REV AND DR"], first_name: nil, preferred_name: "Meg", last_name: "Smith")
+      end
+    end
+
+    context "with a name that is also a title and a :preferred_name" do
+      let(:fields) { { first_name: "Dean", preferred_name: "Deano", last_name: "Smith" } }
+
+      it "keeps the name as the first name" do
+        expect(name).to have_attributes(titles: [], first_name: "Dean", preferred_name: "Deano", last_name: "Smith")
+      end
+    end
+
+    context "with a title and a blank :preferred_name" do
+      let(:fields) { { first_name: "Dr.", preferred_name: " ", last_name: "Smith" } }
+
+      it "keeps the title as the first name" do
+        expect(name).to have_attributes(titles: [], first_name: "Dr.", last_name: "Smith")
+      end
+    end
+
+    context "when the :preferred_name field is 'N/A'" do
+      let(:fields) { { first_name: "Dr.", preferred_name: "N/A", last_name: "Smith" } }
+
+      it "keeps the title as the first name" do
+        expect(name).to have_attributes(titles: [], first_name: "Dr.", preferred_name: nil, last_name: "Smith")
+      end
+    end
+
+    context "with a different title in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev", last_name: "Harlow" } }
+
+      it "keeps it as the first name" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: "Rev", formal_name: "Dr. Rev Harlow", issues: [])
+      end
+    end
+
+    context "with a name that is also a title in the :titles field" do
+      let(:fields) { { titles: ["Judge"], first_name: "Judge", last_name: "Harlow" } }
+
+      it "keeps it in both" do
+        expect(name).to have_attributes(titles: ["Judge"], first_name: "Judge", formal_name: "Judge Judge Harlow", issues: [])
+      end
+    end
+  end
+
+  describe "Leaving out titles that are repeated" do
+    context "with joined titles in the :first_name field and one of them in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev. and Dr. Meg", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Meg", formal_name: "Rev. and Dr. Meg Harlow")
+      end
+    end
+
+    context "with joined titles in the :first_name field and another title in the :titles field" do
+      let(:fields) { { titles: ["Prof.", "Dr."], first_name: "Rev. and Dr. Meg", last_name: "Harlow" } }
+
+      it "keeps the other title" do
+        expect(name).to have_attributes(titles: ["Prof.", "Rev. and Dr."], first_name: "Meg", formal_name: "Prof. Rev. and Dr. Meg Harlow")
+      end
+    end
+
+    context "with joined titles in the :titles field and one of them in the :first_name field" do
+      let(:fields) { { titles: ["Rev. and Dr."], first_name: "Dr. Meg", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Meg", formal_name: "Rev. and Dr. Meg Harlow")
+      end
+    end
+
+    context "with the same joined titles in capitals in both fields" do
+      let(:fields) { { titles: ["REV AND DR"], first_name: "REV AND DR MEG", last_name: "HARLOW" } }
+
+      it "keeps the titles from the :titles field" do
+        expect(name).to have_attributes(titles: ["REV AND DR"], first_name: "Meg", last_name: "Harlow")
+      end
+    end
+
+    context "with two titles in both fields and only one text in the :titles field" do
+      let(:fields) { { titles: "Rev. Dr.", first_name: "Rev. Dr. Meg", last_name: "Harlow" } }
+
+      it "keeps the titles from the :titles field" do
+        expect(name).to have_attributes(titles: ["Rev. Dr."], first_name: "Meg", formal_name: "Rev. Dr. Meg Harlow")
+      end
+    end
+
+    context "with the same title twice in the :titles field" do
+      let(:fields) { { titles: ["Dr.", "Dr."], first_name: "Meg", last_name: "Harlow" } }
+
+      it "keeps the title only once" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: "Meg", formal_name: "Dr. Meg Harlow")
+      end
+    end
+
+    context "with a different title in each field" do
+      let(:fields) { { titles: ["Prof."], first_name: "Dr. Meg", last_name: "Harlow" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(titles: ["Prof.", "Dr."], first_name: "Meg", formal_name: "Prof. Dr. Meg Harlow")
+      end
+    end
+
+    context "with joined titles before a preferred name and one of them in the :titles field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev. and Dr. (Meg)", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Meg", formal_name: "Rev. and Dr. Meg Harlow")
+      end
+    end
+
+    context "with joined titles before a preferred name with one of them" do
+      let(:fields) { { first_name: "Rev. and Dr. (Dr. Bob)", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Bob", formal_name: "Rev. and Dr. Bob Harlow")
+      end
+    end
+
+    context "with a title before a preferred name with joined titles" do
+      let(:fields) { { first_name: "Dr. (Rev. and Dr. Bob)", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Bob", formal_name: "Rev. and Dr. Bob Harlow")
+      end
+    end
+
+    context "with joined titles in the :titles field and a preferred name with one of them" do
+      let(:fields) { { titles: ["Rev. and Dr."], first_name: "(Dr. Bob)", last_name: "Harlow" } }
+
+      it "keeps only the joined titles" do
+        expect(name).to have_attributes(titles: ["Rev. and Dr."], first_name: "Bob", formal_name: "Rev. and Dr. Bob Harlow")
+      end
+    end
+
+    context "with the titles of two people joined in the :first_name field and without 'and' in the :titles field" do
+      let(:fields) { { titles: ["Mr. Mrs."], first_name: "Mr. and Mrs. (Meg)", last_name: "Harlow" } }
+
+      it "still has the 'multiple_people' issue" do
+        expect(name).to have_attributes(titles: ["Mr. and Mrs."], first_name: "Meg", issues: [:multiple_people])
+      end
+    end
+
+    context "with the titles of two people joined by '&' in one field and 'and' in the other" do
+      let(:fields) { { titles: ["Mr. & Mrs."], first_name: "Mr. and Mrs. (Meg)", last_name: "Harlow" } }
+
+      it "keeps the titles from the :titles field" do
+        expect(name).to have_attributes(titles: ["Mr. & Mrs."], first_name: "Meg", issues: [:multiple_people])
+      end
+    end
+
+    context "with only the titles of two people in the :first_name field and separate in the :titles field" do
+      let(:fields) { { titles: ["Mr.", "Mrs."], first_name: "Mr. and Mrs.", last_name: "Harlow" } }
+
+      it "has the 'multiple_people' issue" do
+        expect(name).to have_attributes(titles: ["Mr. and Mrs."], first_name: nil, issues: [:multiple_people])
+      end
+    end
+
+    context "with the titles of two people joined in the :first_name field and separate in the :titles field" do
+      let(:fields) { { titles: ["Mr.", "Mrs."], first_name: "Mr. and Mrs. (Meg)", last_name: "Harlow" } }
+
+      it "still has the 'multiple_people' issue" do
+        expect(name).to have_attributes(titles: ["Mr. and Mrs."], first_name: "Meg", issues: [:multiple_people])
+      end
+    end
+  end
+
+  describe "Leaving out a middle name that is repeated in the :first_name field" do
+    context "with the same initial in both fields" do
+      let(:fields) { { first_name: "EVAN C", middle_name: "C", last_name: "Smith" } }
+
+      it "keeps it only as the middle name" do
+        expect(name).to have_attributes(first_name: "Evan", middle_name: "C.", standard_name: "Evan Smith", full_name: "Evan C. Smith")
+      end
+    end
+
+    context "with an initial and the middle name it stands for" do
+      let(:fields) { { first_name: "EVAN C", middle_name: "CHARLES", last_name: "Smith" } }
+
+      it "keeps only the full middle name" do
+        expect(name).to have_attributes(first_name: "Evan", middle_name: "Charles", standard_name: "Evan Smith", full_name: "Evan Charles Smith")
+      end
+    end
+
+    context "with the last word of the first name before another middle name" do
+      let(:fields) { { first_name: "MARY ANN", middle_name: "ANN LOUISE", last_name: "Smith" } }
+
+      it "keeps the word only in the first name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "Louise", standard_name: "Mary Ann Smith", full_name: "Mary Ann Louise Smith")
+      end
+    end
+
+    context "with only the last word of the first name" do
+      let(:fields) { { first_name: "MARY ANN", middle_name: "ANN", last_name: "Smith" } }
+
+      it "leaves no middle name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: nil, standard_name: "Mary Ann Smith", full_name: "Mary Ann Smith")
+      end
+    end
+
+    context "when only one field has an accent" do
+      let(:fields) { { first_name: "MARIA JOSÉ", middle_name: "JOSE", last_name: "Smith" } }
+
+      it "leaves no middle name" do
+        expect(name).to have_attributes(first_name: "Maria José", middle_name: nil, standard_name: "Maria José Smith", full_name: "Maria José Smith")
+      end
+    end
+
+    context "with an initial after unbroken initials" do
+      let(:fields) { { first_name: "TJ A", middle_name: "ANDREW", last_name: "Smith" } }
+
+      it "keeps only the full middle name" do
+        expect(name).to have_attributes(first_name: "TJ", middle_name: "Andrew", standard_name: "TJ Smith", full_name: "TJ Andrew Smith")
+      end
+    end
+
+    context "with the last two words of the first name" do
+      let(:fields) { { first_name: "MARY ANN LOUISE", middle_name: "ANN LOUISE", last_name: "Smith" } }
+
+      it "leaves no middle name" do
+        expect(name).to have_attributes(first_name: "Mary Ann Louise", middle_name: nil, full_name: "Mary Ann Louise Smith")
+      end
+    end
+
+    context "with the same unbroken initials in both fields" do
+      let(:fields) { { first_name: "DAVID RF", middle_name: "RF", last_name: "Smith" } }
+
+      it "keeps them only as the middle name" do
+        expect(name).to have_attributes(first_name: "David", middle_name: "R. F.", full_name: "David R. F. Smith")
+      end
+    end
+
+    context "with two initials and the middle names they stand for" do
+      let(:fields) { { first_name: "EVAN C D", middle_name: "CHARLES DAVID", last_name: "Smith" } }
+
+      it "keeps only the full middle names" do
+        expect(name).to have_attributes(first_name: "Evan", middle_name: "Charles David", full_name: "Evan Charles David Smith")
+      end
+    end
+
+    context "with a repeated word before an initial" do
+      let(:fields) { { first_name: "MARY ANN C", middle_name: "ANN CHARLES", last_name: "Smith" } }
+
+      it "keeps the word in the first name and the full middle name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "Charles", full_name: "Mary Ann Charles Smith")
+      end
+    end
+
+    context "with a repeated word after an initial" do
+      let(:fields) { { first_name: "MARY C ANN", middle_name: "CHARLES ANN", last_name: "Smith" } }
+
+      it "keeps both words only as the middle name" do
+        expect(name).to have_attributes(first_name: "Mary", middle_name: "Charles Ann", full_name: "Mary Charles Ann Smith")
+      end
+    end
+
+    context "with an initial for the last word of the first name" do
+      let(:fields) { { first_name: "MARY ANN A", middle_name: "ANN", last_name: "Smith" } }
+
+      it "keeps the word only in the first name" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: nil, full_name: "Mary Ann Smith")
+      end
+    end
+
+    context "with a different initial" do
+      let(:fields) { { first_name: "EVAN C", middle_name: "D", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "Evan C.", middle_name: "D.", standard_name: "Evan C. Smith", full_name: "Evan C. D. Smith")
+      end
+    end
+
+    context "with a longer name that starts with the last word of the first name" do
+      let(:fields) { { first_name: "MARY ANN", middle_name: "ANNA", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "Anna", full_name: "Mary Ann Anna Smith")
+      end
+    end
+
+    context "with the first letter of the last word of the first name" do
+      let(:fields) { { first_name: "MARY ANN", middle_name: "A", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "Mary Ann", middle_name: "A.", standard_name: "Mary Ann Smith", full_name: "Mary Ann A. Smith")
+      end
+    end
+
+    context "with the last of several initials" do
+      let(:fields) { { first_name: "D J", middle_name: "J", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "D. J.", middle_name: "J.", standard_name: "D. J. Smith", full_name: "D. J. J. Smith")
+      end
+    end
+
+    context "with the same initial as the whole first name" do
+      let(:fields) { { first_name: "J", middle_name: "J", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "J.", middle_name: "J.", standard_name: "J. Smith", full_name: "J. J. Smith")
+      end
+    end
+
+    context "with the same word as the whole first name" do
+      let(:fields) { { first_name: "JAMES", middle_name: "JAMES", last_name: "Smith" } }
+
+      it "keeps both" do
+        expect(name).to have_attributes(first_name: "James", middle_name: "James", standard_name: "James Smith", full_name: "James James Smith")
+      end
+    end
+  end
+
+  describe "Leaving out repeated words and titles in long names" do
+    context "with a :first_name of 255 characters that ends with a repeated initial" do
+      let(:fields) { { first_name: "#{'a' * 252} B", middle_name: "Bob", last_name: "Smith" } }
+
+      it "leaves out the initial" do
+        expect(name).to have_attributes(first_name: "A#{'a' * 251}", middle_name: "Bob")
+      end
+    end
+
+    context "with a :first_name of 256 characters that ends with a repeated initial" do
+      let(:fields) { { first_name: "#{'a' * 253} B", middle_name: "Bob", last_name: "Smith" } }
+
+      it "keeps the initial" do
+        expect(name).to have_attributes(first_name: "A#{'a' * 252} B.", middle_name: "Bob", issues: [:name_too_long])
+      end
+    end
+
+    context "with a :middle_name of 255 characters and its initial in the :first_name field" do
+      let(:fields) { { first_name: "Mary B", middle_name: "B#{'a' * 254}", last_name: "Smith" } }
+
+      it "leaves out the initial" do
+        expect(name).to have_attributes(first_name: "Mary", middle_name: "B#{'a' * 254}")
+      end
+    end
+
+    context "with a :middle_name of 256 characters and its initial in the :first_name field" do
+      let(:fields) { { first_name: "Mary B", middle_name: "B#{'a' * 255}", last_name: "Smith" } }
+
+      it "keeps the initial" do
+        expect(name).to have_attributes(first_name: "Mary B.", middle_name: "B#{'a' * 255}", issues: [:name_too_long])
+      end
+    end
+
+    context "with 255 characters in the :titles field and joined titles in the :first_name field" do
+      let(:fields) { { titles: ["Dr.", "T" * 251], first_name: "Rev. and Dr. Meg", last_name: "Smith" } }
+
+      it "leaves out the repeated title" do
+        expect(name.titles).to eq(["T" * 251, "Rev. and Dr."])
+      end
+    end
+
+    context "with 256 characters in the :titles field and joined titles in the :first_name field" do
+      let(:fields) { { titles: ["Dr.", "T" * 252], first_name: "Rev. and Dr. Meg", last_name: "Smith" } }
+
+      it "keeps the repeated title" do
+        expect(name.titles).to eq(["Dr.", "T" * 252, "Rev. and Dr."])
+      end
+    end
+
+    context "with 255 characters of joined titles in the :first_name field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev.#{' and Dr.' * 28}#{' and Mrs.' * 3} Meg", last_name: "Smith" } }
+
+      it "leaves out the repeated title" do
+        expect(name.titles).to eq(["Rev.#{' and Dr.' * 28}#{' and Mrs.' * 3}"])
+      end
+    end
+
+    context "with 256 characters of joined titles in the :first_name field" do
+      let(:fields) { { titles: ["Dr."], first_name: "Rev.#{' and Dr.' * 27}#{' and Mrs.' * 4} Meg", last_name: "Smith" } }
+
+      it "keeps the repeated title" do
+        expect(name.titles).to eq(["Dr.", "Rev.#{' and Dr.' * 27}#{' and Mrs.' * 4}"])
+      end
+    end
+
+    context "with the same title many times" do
+      let(:fields) { { titles: ["Dr."] * 100, first_name: "#{'Dr. ' * 100}(Meg)", last_name: "Smith" } }
+
+      it "keeps the title only once" do
+        expect(name).to have_attributes(titles: ["Dr."], first_name: "Meg", issues: [])
+      end
+    end
+
+    context "with the same title many times in the :titles field and joined titles in the :first_name field" do
+      let(:fields) { { titles: ["Dr."] * 100, first_name: "Rev. and Dr. Meg", last_name: "Smith" } }
+
+      it "leaves out the repeated title" do
+        expect(name.titles).to eq(["Rev. and Dr."])
+      end
+    end
+
+    context "with joined titles in the :titles field and the same title many times in the :first_name field" do
+      let(:fields) { { titles: ["Rev. and Dr."], first_name: "#{'Dr. ' * 100}Meg", last_name: "Smith" } }
+
+      it "leaves out the repeated title" do
+        expect(name.titles).to eq(["Rev. and Dr."])
+      end
+    end
+
+    context "with many words in the :first_name and :middle_name fields" do
+      let(:fields) { { first_name: "Mary " * 10_000, middle_name: "Ann " * 10_000, last_name: "Smith" } }
+
+      it "takes less than half a second" do
+        expect { name }.to finish_within_seconds(0.5)
+      end
+    end
+
+    context "with many different joined titles in the :first_name field" do
+      let(:joined_titles) { %w[Rev. Dr. Prof. Mr. Mrs. Ms. Hon. Capt. Col. Gen. Sgt. Maj.].permutation(3).map { |titles| titles.join(" and ") } }
+      let(:fields) { { titles: ["Dr."], first_name: "#{joined_titles.join(' ')} Meg", last_name: "Smith" } }
+
+      it "takes less than half a second" do
+        expect { name }.to finish_within_seconds(0.5)
       end
     end
   end
@@ -1434,7 +2393,7 @@ RSpec.describe "Parsing separate fields into a Person Name" do
       let(:fields) { { first_name: "J Y T", last_name: "SMITH" } }
 
       it "reads it as an initial" do
-        expect(name).to have_attributes(first_name: "J.", middle_name: "Y. T.", last_name: "Smith", issues: [])
+        expect(name).to have_attributes(first_name: "J. Y. T.", middle_name: nil, last_name: "Smith", issues: [])
       end
     end
 
