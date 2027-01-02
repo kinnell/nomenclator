@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [X.X.X] - YYYY-MM-DD
 
+## [0.6.3] - 2027-01-01
+
 ### Changed
 
 - `parse` and `parse_fields` keep initials without spaces or periods together at the start of a first name, so "TJ Smith" has the first name "TJ" instead of the first name "T." and the middle name "J.". `standard_name` returns "TJ Smith" instead of "T. Smith". Names still compare the same way, and `initials` and `match_key` are the same.
